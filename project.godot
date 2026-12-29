@@ -1,0 +1,27 @@
+config_version=5
+
+[application]
+
+config/name="Rafters"
+config/description="The Cinder Ring. An anatomical arena duelling game."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.0667, 0.0824, 0.098, 1)
+
+[display]
+
+window/size/viewport_width=490
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.0667, 0.0824, 0.098, 1)

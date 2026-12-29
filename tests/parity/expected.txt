@@ -1,0 +1,388 @@
+0|Duelist sabre v sabre|22|1206|unconscious from blood loss|-|1342c1d924b1bf59a6496244670953b2c404c81d74138d54aba4be033594d62c
+1|Wrestler sabre v sabre|49|2496|unconscious from blood loss|-|3cea6af5f03826ba7f0cddfd7c8bbed9ac16ac7925e3be8c325be9c3f20953b5
+2|Brawler sabre v sabre|33|1658|unconscious from blood loss|-|d1e60891eeefe3b2e835d7f4aee48c196bbed0a78a1a3c8636116adf475cb3f8
+3|Vanguard sabre v sabre|54|3006|unconscious from blood loss|-|1b6674f16421d4200097e9079585e6bfd29a0353d031e3845b5c0f6fbfe9ed84
+4|Duelist dagger v sabre|22|1285|unconscious from blood loss|-|88fed3e1fe3d655d899ba7cbe4450e8429cb3e41b650b42c9e4a2b32331c17e4
+5|Wrestler dagger v sabre|33|1317|-|unconscious from blood loss|1425d6613f96142ea3c94076f6057ff5fc7d14620e2bf74c2b4b2f003f7cdcef
+6|Brawler dagger v sabre|17|823|unconscious from blood loss|-|8e9dadcad5fc0d16826a95e58df00a01c3d7459ab4feba4bcdd43e75c863608f
+7|Vanguard dagger v sabre|38|1887|overcome by pain|-|514dd4100638a382f4649221833e0bb8f841136b34b9b145e19d3562e0b062c4
+8|Duelist spear v sabre|22|1027|-|unconscious from blood loss|7a071e191dfab33dfc15d129e6a0e498f7349b57cea263e462a6295cacbdb48f
+9|Wrestler spear v sabre|36|1865|unconscious from blood loss|-|1d472e27c1bb02800a62e9d638a8c6e58e8a31bd5749686c719612cea76e1dd0
+10|Brawler spear v sabre|62|3066|overcome by pain|-|3a6dc477bdb79a6f6ba103cee35cdcc8c42d39ae4aceec3aaf85dfc9efcf203d
+11|Vanguard spear v sabre|35|1759|overcome by pain|-|f0baccff67f6c714efe5777b68d41a1dcf923a4fda8a1826dd05fb5150940084
+12|Duelist hatchet v sabre|46|2326|unconscious from blood loss|-|b9f99839827e30f85e44594b723ee7a557d379a4875da275b6be7100280188bc
+13|Wrestler hatchet v sabre|27|1642|unconscious from blood loss|-|7d7cfda2b8a44b79c2f5919dbf01ac84b260b735c059612f7231592cb1c1b1d7
+14|Brawler hatchet v sabre|28|1446|unconscious from blood loss|-|43b74090fb1baaa63ce5c728fc96280f939d96b2387cd1a8791b7f190ef18a74
+15|Vanguard hatchet v sabre|37|1997|overcome by pain|-|e2fcd240eb5f9e8d7ffa8baf3fb37e6699f1190679705618872648c8cfa75125
+16|Duelist mace v sabre|39|2116|overcome by pain|-|461e3cd4acdfd13f94afbf78fd7b25987544ff907e3e511fb30b81953ef85553
+17|Wrestler mace v sabre|33|1798|overcome by pain|-|0b3a4fd74087915b8c203699b92b61c1943c8eba251ba44e337557eb1fc83347
+18|Brawler mace v sabre|35|1893|unconscious from blood loss|-|02e9361745090332a6037222f67267c50f0af6e05da67abccf8bcd9a87980785
+19|Vanguard mace v sabre|36|2223|unconscious from blood loss|-|778f2cff05c4419554cee5e668ecd913f5076bbd259b4cf7f5586c87b1f28fde
+20|Duelist  v sabre|49|2413|unconscious from blood loss|-|78980442f4f81f34f06c9d442666e49d0509853ed036e38f3f820c6881cf0c2b
+21|Wrestler  v sabre|39|1991|unconscious from blood loss|-|1f6ec8041c493f452379bfdf0610c6ff1dd38b0637c089da5e2cbffb3f701234
+22|Brawler  v sabre|52|2497|overcome by pain|-|cf1b92508e4021f6056270e19d427a2d78b9d71971a87f4450f8634094bc4ae8
+23|Vanguard  v sabre|33|1692|overcome by pain|-|5e6697660d5fb36bf1760850719abcf0c77bdf138c7aa586f9168514e32078f9
+24|Duelist sabre v dagger|49|2609|unconscious from blood loss|-|239038f5eff7c01561cc59ac8a831a3d2aab02a903f68b9256835999da76732e
+25|Wrestler sabre v dagger|30|1403|overcome by pain|-|b13633a77b0a6a1f42f374c3b7acc0c0dc5704fb0d7912ed937efb71e9c64af8
+26|Brawler sabre v dagger|57|3022|-|unconscious from blood loss|99b45686b318169419f4fc7f36d7b1f2fa2c96059f3d39282cb8650750177ead
+27|Vanguard sabre v dagger|29|1515|unconscious from blood loss|-|8d29c951e6b05397aea5456d046204e66ef8a6a8d4fe0290e8a4e7adec45b119
+28|Duelist dagger v dagger|31|1344|-|unconscious from blood loss|7eea9e7b4e28b504d2cb36a151ea66e5ac2c4714ccb9f056e52ced279a9c6416
+29|Wrestler dagger v dagger|13|484|-|unconscious from blood loss|25776682ef7eb4bbd26727b95fe5b990c3b5b9026ebd8e9674fd57b9022eb966
+30|Brawler dagger v dagger|25|1200|overcome by pain|-|d1d6fc78fd6de4f5fdf25f845a6362a85b8c9ee9b894ae7902e2cf283762670d
+31|Vanguard dagger v dagger|38|2034|unconscious from blood loss|-|16d3dd48bd9a9c5c169092ee096ae3968d0763a8d8a270f67e65b6e4cbf33418
+32|Duelist spear v dagger|50|2293|unconscious from blood loss|-|9103718f2c7f87c7e05a9b734b9e2bbcdc220317ed4fca69639d78ba0e14b8a3
+33|Wrestler spear v dagger|52|2538|unconscious from blood loss|-|a71dbefd044f4b6561aa5d6e217a47f179a86adc081c44b5049c6654f005f5bc
+34|Brawler spear v dagger|26|1068|unconscious after a crushing blow to the chest|-|f500dee9c8aab54f3d467643d2d322db2bf6209306550ffee81d29d9d83a61b9
+35|Vanguard spear v dagger|10|524|-|unconscious from blood loss|7d8f2f057291c6cf080ce250a5aeb98c25668693a614eb4f7e0197ab561bceaa
+36|Duelist hatchet v dagger|43|1973|unconscious from blood loss|-|eaf1897b8641777ea27bf2152069b9591ff1fb46ae77813dcef0867936aaf4d3
+37|Wrestler hatchet v dagger|35|1515|-|overcome by pain|1534d15f22060aaf9e492b5ed26ca6079778dbc8fc7491726baaf72cb1863209
+38|Brawler hatchet v dagger|32|1558|unconscious after a crushing blow to the chest|-|8d9dadfb60e1e227ea927121bf826f531979434e06fbe60863077e9360e7b1e5
+39|Vanguard hatchet v dagger|26|1215|overcome by pain|-|096c8bce71455d20e940bf207fb4d9e6db3998985b1e412d0155e0a1afd85cee
+40|Duelist mace v dagger|25|1229|unconscious from blood loss|-|220bdf75c6509523aff32cab6b58a5fff0f79b7e873cd964d840afe7bf46c6c6
+41|Wrestler mace v dagger|43|2352|overcome by pain|-|f17dd45fe61bc894a5bc512115d4f811659a16ecbca1e142209095266d6d56ba
+42|Brawler mace v dagger|26|1425|overcome by pain|-|8db21db1517bc3b7cc5336fc43e1e98076dd0a3395be948eda83e33d65f25f61
+43|Vanguard mace v dagger|22|1170|unconscious from blood loss|-|c2f9dce369658370f2baa245665ab9925273e661d9fafefcddff0666c14ab48f
+44|Duelist  v dagger|37|1840|overcome by pain|-|4928e6a5c9e6c489634ac16a952542c7cbf595a2907dd0460cf63e8fd3072df8
+45|Wrestler  v dagger|27|1385|overcome by pain|-|25d5b6544e55c24c0420329a4bc2c1f6132ab3b957c442b8d2cc9915d8dd6855
+46|Brawler  v dagger|47|2375|unconscious from blood loss|-|5b73b572d751d34c75ef092e8003e06d6c5bd16d7ec394e010800f085017bde4
+47|Vanguard  v dagger|19|992|unconscious from blood loss|-|ec43c5c1cd9cd1817d0477c3d69e94e62f850f8e2c78864de84b8aa312e97468
+48|Duelist sabre v spear|50|2473|overcome by pain|-|d5101423c340ce683d1f733a4946dbf0548a20c3bf3d49ac578e48b1c55d79b7
+49|Wrestler sabre v spear|10|692|overcome by pain|-|37f6047c6329995556178d0c6b0403ae684c765024cec96af2a6761d8462d135
+50|Brawler sabre v spear|11|505|unconscious after a crushing blow to the chest|-|f596ee9dfda057c009517d26e7233451c0f44e2ae521a1a256a735f1c43c5e5c
+51|Vanguard sabre v spear|22|1231|unconscious from blood loss|-|f8e6d4d1f12c13b5cce175618cb95f7fd0855cb14837a278e920372b1e4d9062
+52|Duelist dagger v spear|18|658|unconscious from blood loss|-|c7309aab4e2ceed17b792fee0310f71ce9561b31c612c24b8c7f337ce8c234b0
+53|Wrestler dagger v spear|38|1634|overcome by pain|-|18d2cc4e5ad66595fdef690fdeca98e185f4774cc800cc429cdfc4351ee76e21
+54|Brawler dagger v spear|20|883|overcome by pain|-|384020a79d99d6ba2f37626455753f4c54167e7ff18f72bc12a6a85f04ed2978
+55|Vanguard dagger v spear|25|1355|overcome by pain|-|ff90067618c4044d35c7ae9e9a736705e03e5c30ee613407aed6509003b42fc3
+56|Duelist spear v spear|35|1562|-|unconscious from blood loss|eab4c0a884a8d6e9fa52c399264f8dee2b5ad231b1a5cd7e844e4fcf9b086262
+57|Wrestler spear v spear|36|1842|unconscious from blood loss|-|1f8bc800385df703eb2c9ab298674689435ec9f4d19731e5cc9e2e8488603950
+58|Brawler spear v spear|38|1646|-|unconscious from blood loss|f0c5a0ba834116a8f01f2cf52e60aa2f2e9bce42bbb23bc1bb41c435c500f76d
+59|Vanguard spear v spear|37|1757|-|unconscious from blood loss|8c0bad15a67b7b411e95647f746deb2befae1424c283ca3110018bf4a61c2234
+60|Duelist hatchet v spear|20|975|unconscious from blood loss|-|e76192337033da939aed4055dc8cc20cbf145e31eba201a5a1f81c77c3d51d71
+61|Wrestler hatchet v spear|48|2331|unconscious from blood loss|-|99c05113fd30f5d79b65987372fd5bef02fa3ebd7bc84275bb567868b0862117
+62|Brawler hatchet v spear|22|1053|overcome by pain|-|79c60df7ac7c58e1977460d75ccec192a219ea324ed1ca51388c96e55fd92db9
+63|Vanguard hatchet v spear|13|837|overcome by pain|-|8b0a65b9cdaaaec7c323e114a76be068ec9d1f84837edc71a47851aea35912a1
+64|Duelist mace v spear|14|709|overcome by pain|-|e78fae0bd10a00a8c1d00df3580dd2035a34f544ccc8a51c59f806601ba9d22a
+65|Wrestler mace v spear|33|1767|unconscious from blood loss|-|cef1249b1f6be064353de3084a8784f1d660b5b0e3c97193b94ff7ee4d8716c2
+66|Brawler mace v spear|57|2704|-|unconscious from blood loss|cb62f26a31412b49dce4912d19a3241f294ea9d264e988b8ac7c896684cf71da
+67|Vanguard mace v spear|22|1034|unconscious from blood loss|-|758e4b48121e56bf205e42e61b2e73540114d67332c1decebb45b5fac7447169
+68|Duelist  v spear|16|768|unconscious after a crushing blow to the chest|-|f43b794094e303295a7d09a1d9ba6c397015a11ce3450fbf8fb0cdc0ba75593e
+69|Wrestler  v spear|47|2403|unconscious from blood loss|-|baaa008c6b2d20e82cf103e11391cee0df5239c0f0a9e2cad56cf1aee3424406
+70|Brawler  v spear|7|324|unable to draw another breath|-|12a73f1372d05e2e0b01f2e6603bca471cd6c56c6595a9f3546bc26a080fd1bf
+71|Vanguard  v spear|6|333|unconscious after a crushing blow to the chest|-|f3985ea480af3aae9359d3923d258c7a8af22c3bb6b1406d4ce5c4315176c382
+72|Duelist sabre v hatchet|28|1578|unconscious from blood loss|-|59c6dfd4e11869ce8cda2ef800b54a5229ed680915858db5e54932635dfa2e72
+73|Wrestler sabre v hatchet|25|1277|-|unconscious from blood loss|f81c3af60619d7298f55044be761b19708420f02c11e1b6ff0f7af8c46e185d1
+74|Brawler sabre v hatchet|62|3309|unconscious from blood loss|-|7fa4628980dc46ca130c489f5631da873d4ecf70385803fd58766c677ac4a17f
+75|Vanguard sabre v hatchet|21|1116|unconscious from blood loss|-|ffa393c3affd9b2397c2b28166e16789cba2587ee04b3ffd1ee9400ef3305ef2
+76|Duelist dagger v hatchet|30|1234|-|unconscious from blood loss|c33fbbfac9f2860afcf2afbc71fb87b67d038da3ff181a653b7f9cba5b60cb39
+77|Wrestler dagger v hatchet|28|1056|-|unconscious from blood loss|6d68458357a2e74c0953308635108a6dd1294cdb50433ba249c582533067f624
+78|Brawler dagger v hatchet|23|946|-|unconscious from blood loss|5b3e0065709abdb7c1a220df98f9721ce06ab56ae43d0606ab12396e3d18c908
+79|Vanguard dagger v hatchet|25|1245|unconscious from blood loss|-|8bf8237fd8f3330d147d1be503b91e446aaeddc3a6c30edcdd403c89cf7181f9
+80|Duelist spear v hatchet|56|2733|-|unconscious from blood loss|2f13fec55c6521969d2e7c78e3c7cd5fa30ec40874c00332e731613478e1a71b
+81|Wrestler spear v hatchet|57|2302|-|unconscious from blood loss|9cda96d354d0d8f3197c0b1c10b15044d7c5ad5566ddff7e22c0c4080f1b4643
+82|Brawler spear v hatchet|83|3777|-|overcome by pain|706a0150aa58592d594a8a5bd0d83f550c6f490ddf24c83662d946b5380f7a65
+83|Vanguard spear v hatchet|18|890|unconscious from blood loss|-|70552aa7588561e571258498d56c779a45facd83941170f27ad900346bb69572
+84|Duelist hatchet v hatchet|53|3145|overcome by pain|-|d99ee76180b7e8ce1a633eb6458a85d9857c77d069c30ce075ff7a93a5610fa8
+85|Wrestler hatchet v hatchet|22|1315|unconscious from blood loss|-|4253eae7ec1170165a2dcded5a468ff2f0e427e26e573509d57cdf380e7168ea
+86|Brawler hatchet v hatchet|49|2338|overcome by pain|-|b00cd2bae20c9894dfbb12965ca0c8a491e23a8add3f32c6ec9d101820c8a31e
+87|Vanguard hatchet v hatchet|21|1112|overcome by pain|-|278dcb8d8fb1a336083ae39713e968731d7d3f603a21fcfe24e59f7ec29f6666
+88|Duelist mace v hatchet|66|3519|unconscious from blood loss|-|16e503d581933ee3f96616d614759d46479f01c738199c532f9ec729c9c86ff8
+89|Wrestler mace v hatchet|37|1789|unconscious from blood loss|-|66229c9301fb13a47d2d37f4faeee316ac34aea682e0ec9fe8ce3a93ce6854b2
+90|Brawler mace v hatchet|25|1279|unconscious after a crushing blow to the chest|-|9cc5d05ffadb0efdf807cce8d0a1c7c56ce068acadc863ee374a715ae387bfe6
+91|Vanguard mace v hatchet|14|925|unconscious from blood loss|-|4d0c2883bae74a38026cfbbfb9028d9bd095e158edfd8b2ed65255f552e3290d
+92|Duelist  v hatchet|18|1087|unconscious from blood loss|-|b2bbbfee0c2eb4f328e748b2c6223b39a68556f42322c088cb84888fcccfe866
+93|Wrestler  v hatchet|64|2994|unconscious from blood loss|-|2cc195f189e539ad61ba66911a86f6b3f87e6883eeeb3dc1f8bf0d77ef334f54
+94|Brawler  v hatchet|25|1275|unconscious from blood loss|-|d983c278ba0a52cc5c0fe5f6fd43881a98efc48dcdac5d54ae6edad4ec3fad9c
+95|Vanguard  v hatchet|26|1339|unconscious from blood loss|-|610f286cf27a8e634eed103293f4fe0791e82c1cda31259dd3fc1ee08e65b7a8
+96|Duelist sabre v mace|26|1299|overcome by pain|-|af77859bd91bcbe31a727593c8caad119b97b351c45dc337129bd536da1041bc
+97|Wrestler sabre v mace|48|2247|-|unconscious from blood loss|55ad886d2249b6a3c2a1adeec25d9007b4562461da3461db9fe6e41fae45a1af
+98|Brawler sabre v mace|58|2615|-|unconscious from blood loss|996d4cbf19988de5153af89841a43bdc6b6304f30305f451a903a9a7e042b2f2
+99|Vanguard sabre v mace|8|465|unconscious after a skull fracture|-|c16b8b2b84e60567c72b19fb7c263026043d5d10ac9c834d6b3291aa50d727a3
+100|Duelist dagger v mace|47|2286|-|unconscious from blood loss|bdf3d003176a86896680b9068b25f43b0a56910eb27fea34ad82d5a5f11e1b4e
+101|Wrestler dagger v mace|38|1444|-|unconscious from blood loss|c7f8ec83ea92ecf90cdbb87f2ad6fb1fcda93694a0c6bb2c9e5a2114693e5cd1
+102|Brawler dagger v mace|10|424|unconscious after a crushing blow to the chest|-|efde4c392487f7b8d68ce45e8a1395c46fb097751cfebbdf0233556cbd1b4b03
+103|Vanguard dagger v mace|37|1898|unconscious after a crushing blow to the chest|-|5d94921de6ddf1cd9838fa9ff33df078f8ac3dbe01773c3ca25eb4ff42079a65
+104|Duelist spear v mace|11|492|-|unconscious from blood loss|46737ee0c6bcceab45748e517331a50c93467d10dea8f52785e413e707eee59d
+105|Wrestler spear v mace|13|606|-|unconscious from blood loss|a6e00d634dd0ea39a16f612f6d25eb3ace74310faa91e7be169508f2489f2515
+106|Brawler spear v mace|30|1585|-|unconscious from blood loss|b78697dc205ee6cce9839fc06836977c2579ffe239bcef4c912e006035a20664
+107|Vanguard spear v mace|28|1224|unconscious from blood loss|-|62d2e187985b9c0dbdb4ec49b5b4858db453e6901d0f0911c3122d0c8475a169
+108|Duelist hatchet v mace|41|2136|unconscious from blood loss|-|cd9119ff1f0f186c4f4013bc3ae8da4c5ea8f418e124b9c150e772f730b12d6a
+109|Wrestler hatchet v mace|39|2020|unconscious after a crushing blow to the chest|-|f7307e0dcf7e4cee6399de658e611a805083abf90d4c8e24a2704cd2cdfc5bd1
+110|Brawler hatchet v mace|42|2205|-|unconscious from blood loss|7054d4ee58d8f032b7877fdaefb573f825dc3a889baf8d90b015be09b4e6aaa1
+111|Vanguard hatchet v mace|25|1222|overcome by pain|-|c5f8536adc65254a95549edd622bf9324f01c04d553534f2c6204d019a62e04d
+112|Duelist mace v mace|27|1281|overcome by pain|-|46e9dd7eaecb604cb0c30ef4448edc84cb9aa5c25aa9d8e2431abb86aef5eec5
+113|Wrestler mace v mace|69|3131|-|unconscious from blood loss|c8cf6c0fd6e83b3698b1e9859c7b10f07a709a829a02bf999a70755dc3a55804
+114|Brawler mace v mace|29|1583|overcome by pain|-|0ae51ea7b382853038304fc35158e785ff19002300c09f713db422725ff83233
+115|Vanguard mace v mace|13|768|overcome by pain|-|66d9a82b87e225521d954465a51b84edeb7c6774ebb4f1e908cc6934e2e63ebe
+116|Duelist  v mace|30|1455|unconscious after a crushing blow to the chest|-|8267ae0d41819e587381351bda67493270e6811377b849edb5067a9044d1d92e
+117|Wrestler  v mace|60|2600|overcome by pain|-|015762b154c9bb86d35267536a07d8de643a45a0c08dcf502276f3aacf74c3eb
+118|Brawler  v mace|11|484|-|unconscious after a skull fracture|ae3f7da340511e09a2024b24b21f95c5368e3375059acd131cf6a03d12564655
+119|Vanguard  v mace|22|1038|unconscious from blood loss|-|8e371ce5d83e4440bffdf6271ba576e75d580458e5761b073af9a5a9c8615b20
+120|Duelist sabre v |40|2002|overcome by pain|-|ffd2a47f2ddcc2dab05d25ce2401c2ed582d1fe69dec386367a852b4acb2b03a
+121|Wrestler sabre v |70|3280|-|unconscious from blood loss|8b85efd0dcdbd74e7a0b17620718bdecddd31bb85702166c291eaa4d9d7ee4d5
+122|Brawler sabre v |63|3204|unconscious from blood loss|-|89d92bd818fb2511eebd9a5d8f69f3a764f227dd164b1f5cb36ae4e7f470128c
+123|Vanguard sabre v |22|1381|unconscious from blood loss|-|e8392c09841e403b8c48732732e12d03d130e0fee0d08491f040067695515780
+124|Duelist dagger v |42|1921|-|unconscious from blood loss|b1dd1b1bce381dfc122116a06b041fbd39893ea7bdc94fff89bfd3b5dbe4fc2f
+125|Wrestler dagger v |58|2984|unconscious after a skull fracture|-|755e16d77b6c555ba12fe8c6e0140037b33ee1b9babdf54067e6b042a97eb8b5
+126|Brawler dagger v |34|1647|unconscious from blood loss|-|ee78579a1c8ce73a37e9cc5eb3cfc1d45cdfff66b8515587693f682e9bd2ab74
+127|Vanguard dagger v |20|1015|overcome by pain|-|24dffdbc590e0a135057c36fb5268ca3eee0ab26cc2aa30aabd3bdce2477604c
+128|Duelist spear v |60|2715|overcome by pain|-|3f0f482bbfced969f3dcc545b87b7d855fe68719a93973af0dd2363f75118bbd
+129|Wrestler spear v |26|1125|-|unconscious from blood loss|b30d2726944ebac10e309ec84143910084672f606f65b6b7d7071242ab4f158b
+130|Brawler spear v |39|1714|-|unconscious from blood loss|a344fe67778aba8a96466302dc6257349e6e16b328db9da9882716c51d1d2908
+131|Vanguard spear v |23|1177|unconscious from blood loss|-|466e0aa33d6efc68d1d6f2b6bfa76242e3b2feaece09e4bb25e55b2c1347b953
+132|Duelist hatchet v |38|1849|overcome by pain|-|c34d21d18e73c122e1ef31e3fe8031e9591749c5c347bba30e4efbeb21c30114
+133|Wrestler hatchet v |60|2752|overcome by pain|-|da6950c56d42f14c0f5d2559a564842f10b2b86f8e04c3e6bcdc88b4632f14fa
+134|Brawler hatchet v |37|2114|unconscious from blood loss|-|ab456f3543a2d50b5c0fb8cead0c1d9af02ff36775e51867f0873a99fef998ca
+135|Vanguard hatchet v |20|1061|unconscious from blood loss|-|e583aebd1381fd8c9e41dfbd52c56cddbb82cf347580a4cf9896bd7b19633dc9
+136|Duelist mace v |32|1774|overcome by pain|-|2cb5654b3a5a84bcb3eecc997fa72d4108ce4ca033430c8e127caf2068e8100a
+137|Wrestler mace v |39|1930|overcome by pain|-|d2eb721eb69f78a7e3388c15769b3c3ab902e35af93fe713db71d878c3eb93eb
+138|Brawler mace v |10|716|-|overcome by pain|3cedba4254dfc394f23490687eb95c6d4ac0d6aeefe4f6f18549c871183d02ba
+139|Vanguard mace v |27|1282|overcome by pain|-|de35bccab09be2cd302e4449602e5e9e23d077649aaafe13bf77ea8207b05def
+140|Duelist  v |56|2822|-|unconscious from blood loss|ee06ea5731655c9a8370c91d1873a0ee7e198023812fadc6f29f3dbe712cd5ce
+141|Wrestler  v |87|3917|-|unconscious from blood loss|7affd95266542d755e7ed0a7bc5bbcc37b6f9e96d10ace9ee7af19468cac42a8
+142|Brawler  v |36|1759|-|unconscious from blood loss|1ba699ada16e63d96a1f515df23b139e4b893297550079cc2adab6fa72a48adf
+143|Vanguard  v |19|971|unconscious from blood loss|-|87a85fa9deeea6ff1ef4d956728d7739574f38634913537b8cc260ac41af04a1
+144|Duelist sabre v sabre|40|2050|unconscious from blood loss|-|6a072d41361b33ab57e5015798ea684c5c0692286c7b33513e229794b21ffdb5
+145|Wrestler sabre v sabre|40|1953|unconscious from blood loss|-|1f828ff0e07c5a8b3c052b0890ea214019d0ef4f63432a7d2f1841fd3c209c5f
+146|Brawler sabre v sabre|24|1313|unconscious from blood loss|-|6a7e970a78aaacd6e23c7ba915a4e86b592211b20207715b3f144210c2e018b4
+147|Vanguard sabre v sabre|13|850|unconscious from blood loss|-|c9d88b98711d535f761f4da47424563f4df0c8bdd4954cd1a2d9158aa105064a
+148|Duelist dagger v sabre|53|2437|-|unconscious from blood loss|945f24ec4f47f572c2775c34959a8d19c3903c174d28a4b5cbda84a230eb30d0
+149|Wrestler dagger v sabre|31|1318|unconscious from blood loss|-|a1469be88dfebe0bfeebc1619a4041b0e408bd6f3417137144a2d48829459534
+150|Brawler dagger v sabre|40|1994|unconscious from blood loss|-|cebd2ca8c44f5a4153b06a1e6046a64d6616bd4c2a8acc4eb6321175ad77781a
+151|Vanguard dagger v sabre|16|756|unconscious from blood loss|-|c1d611092f5e23e2e1ba399fa08e4eed0cc34615a47ca0d2c32bc741735bf585
+152|Duelist spear v sabre|30|1304|-|unconscious from blood loss|bf29db13df6c4203a6575cf52008cf2f7d3193dec4605f102dced0a1e37fd2a2
+153|Wrestler spear v sabre|37|1561|-|unconscious from blood loss|1eabd84557a6f7ad5897bdb0feccc5fad7476c08c1c07b9f19688adba40e6b4d
+154|Brawler spear v sabre|46|2312|unconscious from blood loss|-|1ef23d98d6758ebcbcceb89065c33e744797afb82156b3e9c2a8d5d65d5440da
+155|Vanguard spear v sabre|15|774|unconscious from blood loss|-|e62a22cb58a24d2306aab3157ede0a030ca1b9b261f0396764e4016efdf4f54a
+156|Duelist hatchet v sabre|57|2628|-|unconscious from blood loss|5d449bc9d0b044ec3f986285591641593eed28111fab88935e06b3ab6e3e9dba
+157|Wrestler hatchet v sabre|34|1609|unconscious from blood loss|-|c65d96a63b9b36bea1406545c346a1839bdaab7e6c08742e963ee8ab100df0ee
+158|Brawler hatchet v sabre|25|1437|unconscious from blood loss|-|15825e493e8ca8221189b0ac9e6759c144517d5e9b791fb34743ce4f98cb3eee
+159|Vanguard hatchet v sabre|13|775|unconscious from blood loss|-|325b006253442575df6bebb57ffff188353f0306f7dd95ba402ba64fb2cd8d4f
+160|Duelist mace v sabre|72|3600|unconscious from blood loss|-|f1b25adafd3e180fde147438334866640ec01d1c0c44a4aed1640d7c7ec3029d
+161|Wrestler mace v sabre|50|2138|overcome by pain|-|c211a102f8470f976c73b842844b360aa76c56881bc122877a4957b135ac872b
+162|Brawler mace v sabre|19|1318|unconscious from blood loss|-|bb1e42c82321e6b02b5b31eecf7cbcc9ddc8af9f73ec10332d4e7d9a721b3b01
+163|Vanguard mace v sabre|25|1240|unconscious from blood loss|-|c83d4434803f499a6adc62dce30b62f8f63c792cfc3eb927f15c48385f859f6a
+164|Duelist  v sabre|54|2594|unconscious from blood loss|-|8cf89e8d514ebe3cb67aa6d476218e07f6d8725a0a570747e04ce8824074c919
+165|Wrestler  v sabre|40|2059|unconscious from blood loss|-|b198f4188c36b3bef9f20a2e8070d8ba3e81bbe063e50e547b3133b0c99f0f07
+166|Brawler  v sabre|28|1412|unconscious from blood loss|-|9f9d03ec6486693e3438aa44c7efef54151a97d6337c2bfa134a94482f43f584
+167|Vanguard  v sabre|17|826|unconscious from blood loss|-|bb47cff43224ef3bd9cc65d74a0767521ba700d23c76cafccbcaadb256026374
+168|Duelist sabre v dagger|27|1385|unconscious from blood loss|-|0fbadba9e66f162d5014f063edbb24f613193a194a041e69afd30bbc833acf2c
+169|Wrestler sabre v dagger|32|1720|unconscious from blood loss|-|a5e61972517692471465d12cdf5f9291927fe3611a1c008d7c2dfe7a49b0f448
+170|Brawler sabre v dagger|28|1468|-|unconscious from blood loss|dd933e6a96aceb78a2c7a979a1b3a5a28a494ce9ff2459b3fe23be5240c01978
+171|Vanguard sabre v dagger|19|1014|unconscious from blood loss|-|16d45f94d3168550e836b2d35ab5edd6b553cd0ef998c96ebf36b1eecf18b4da
+172|Duelist dagger v dagger|32|1448|unconscious from blood loss|-|fb6da278cc87277913acbd205bf44897237ac59b7e892cad2adde9e1613a75ed
+173|Wrestler dagger v dagger|36|1420|unconscious from blood loss|-|c1b0325e41524d2655a83541f6ad6dc4d05de97a1f511dfcd5be99185c169115
+174|Brawler dagger v dagger|29|1580|-|unconscious from blood loss|f653cffe5f63db35b61385bd16baa1d207cb18e38be3425d1d891568c34db220
+175|Vanguard dagger v dagger|23|1149|unconscious from blood loss|-|a902166f5039a82a46c54bd921e13b98c21b2189010961aa18ddc7a83e29db48
+176|Duelist spear v dagger|46|2193|-|unconscious from blood loss|0f0dbd43bbbd553d6b5adea6351a1b9eca488c592057fd871160e5d1d5965d21
+177|Wrestler spear v dagger|35|1559|-|unconscious from blood loss|7f7e7c97ab005be140e38f3a8923dc8c3c16f0ca5bf82987c57412c3c9df394d
+178|Brawler spear v dagger|36|1836|unconscious from blood loss|-|51deffe09d3408d26735cf7b37a8be46efdb94590483403e0c76b762be1e6470
+179|Vanguard spear v dagger|21|1044|unconscious from blood loss|-|6bbca034933ee38c402f784a031c09179c5271229ca2619d560d7341a2ba7434
+180|Duelist hatchet v dagger|23|1032|unconscious from blood loss|-|a52389265d3e528ba1c5c36b120ec346beee8856d7b28fa7e2956a84dc941b6f
+181|Wrestler hatchet v dagger|22|1097|unconscious from blood loss|-|3dc42530148e8f62dbb337de65925bebfb083d36f69de57e8a5a739b6a7eb9fc
+182|Brawler hatchet v dagger|27|1369|unconscious from blood loss|-|423ea59992da4e13472b94cb60fed774e064900760729f7f7755630f5c94e577
+183|Vanguard hatchet v dagger|19|1120|unconscious from blood loss|-|816ec339b8486093bd6e6b0fd4a6678ef61edbe4f7eb278b87d4182d62fe553d
+184|Duelist mace v dagger|22|1431|unconscious after a skull fracture|-|cec47b904b7bcb269f5fd6a67c48498963e8f0d97aecac137009b615a5790df2
+185|Wrestler mace v dagger|17|756|unconscious after a skull fracture|-|6089e9c4d3ff7d1ccafe486f819d08e51b89bd03d96f1863f51ef58c21d0ba2b
+186|Brawler mace v dagger|30|1464|unconscious from blood loss|-|7e2df09426b3dee459f2358cb5a07c93ad9a850ff459e86150f92a9c7cce1e20
+187|Vanguard mace v dagger|11|908|unconscious after a skull fracture|-|09089decf27bb9c04500f9a006d6b9cd8dfe80220a71670532a62a5d9bc2ead5
+188|Duelist  v dagger|44|2048|unconscious from blood loss|-|cbc6a807d5431fcf3e5304fad724f61f30e03fbb24dc3e5e724b4480d78c8d6c
+189|Wrestler  v dagger|34|1538|unconscious from blood loss|-|966e145f79aba21a358863e4c0de9927c25d65d6bf082eb3360f7af9c26832c5
+190|Brawler  v dagger|33|1654|unconscious from blood loss|-|d0291033787b32bea04b3ec162d122e3c14988492bca420938f2e7748623069c
+191|Vanguard  v dagger|21|1099|unconscious from blood loss|-|a106aa1ee495f16a90114b842e2ad584e3d5709d6dc7dd9a2909af4187843b18
+192|Duelist sabre v spear|12|631|overcome by pain|-|27e278b7710e760eb525a099ec3665f7733f890925ae74767126be84f722e280
+193|Wrestler sabre v spear|67|3517|-|unconscious from blood loss|e3fe571850689f1c47967d36c394906f7ec036fedc672bb3503f070ae6da2439
+194|Brawler sabre v spear|71|4153|unconscious from blood loss|-|bf1216aa5eb8ab46750dfad404ddc431071d6637206221f6ad4e56b2b40bef3e
+195|Vanguard sabre v spear|15|853|unconscious from blood loss|-|e6ef0c037e0eb1fc5dad1e638d583c4785037c77d35034bfb6d32021bacb5aa8
+196|Duelist dagger v spear|17|681|unconscious from blood loss|-|2be4b7997a5d610182e5784803311c5554f8b0566fe9df379eb5815831ba04f4
+197|Wrestler dagger v spear|52|2175|-|unconscious from blood loss|8b558b317c3908277484be6001411e9fae8f19abf49e122d4941f4dc9734ae15
+198|Brawler dagger v spear|25|1400|unconscious from blood loss|-|017af09e3cf0041c61d4cf5804a22377de5a98debae1fd2730932d31e71c6c1f
+199|Vanguard dagger v spear|19|866|overcome by pain|-|56efa53b60e06d9baddd377bf2e2c71a4ef8517b0ed4d8886f51ae10df52d7e3
+200|Duelist spear v spear|57|2849|unconscious from blood loss|-|0ef8cdebdeb1af860a663f160a8d2918a5b3cdcb0cc553bdb1fdee5ed798e4f1
+201|Wrestler spear v spear|26|970|overcome by pain|-|44ac9298e2bb213d808d5e445968f0375a3a344038083083a42aaf80c3077ccd
+202|Brawler spear v spear|51|2511|-|unconscious from blood loss|01c5e869beae93061eb68af0326836ef4002ea53aad0ba8f1c7dab05ae7c4304
+203|Vanguard spear v spear|23|1087|unconscious from blood loss|-|890593f6eb314687bae4856440e8681f5b4e8c0527653fe04497d7c2927b87b3
+204|Duelist hatchet v spear|27|1406|overcome by pain|-|e3f0386a4748be95971e389f8d8f8519736f54a1d3dcdbe85c01d020c580801d
+205|Wrestler hatchet v spear|17|952|unconscious from blood loss|-|660d8fd131d75f3b3d4442833aca2864a61c42f0eff714e70e6a5067dbd404dc
+206|Brawler hatchet v spear|29|1337|unconscious from blood loss|-|101b2d64a6ab2c9ff4440182677eb09c68d62389ff0ae82cd577727dc1f99d33
+207|Vanguard hatchet v spear|21|1002|overcome by pain|-|a9970f68aeb62b0a3449d8c313c074ef629f0eafbcd9e967d746b5b8463acee7
+208|Duelist mace v spear|19|899|unconscious from blood loss|-|0a09d2daa6f710b6c74b000a8c1c9c0b16e58c676a98a2bacc1a27ccf8f7fd52
+209|Wrestler mace v spear|51|2526|unconscious from blood loss|-|d340b9a4894298463b6ff0bebc8dc18f52bba5c3777b39d1654d977f403ebc0a
+210|Brawler mace v spear|15|720|unconscious from blood loss|-|17b5e4ad86aa44b353cc13c370d46dfa67da7d621f452fa96c4ce0677cf398f9
+211|Vanguard mace v spear|18|848|unconscious from blood loss|-|42a5fdb611d8f081110fc67c398b7c26ce355cd545dd4d7d51b3ff0ae802c6cf
+212|Duelist  v spear|22|1250|unconscious from blood loss|-|83d9d583b0893e69e5f956236d2ac8bfb712b7134ad635b99c73a5b2bb71e91c
+213|Wrestler  v spear|11|495|overcome by pain|-|8cfc845ee952b16d1d20b710f7e20010e33ec15d5491cb004f56f3bab29b21e0
+214|Brawler  v spear|49|2529|unconscious from blood loss|-|1cf96df74cf8f6f84dfaebbe057a9510b4275479f2d22b7a2ebbf406154cba5c
+215|Vanguard  v spear|14|716|unconscious from blood loss|-|e6a104a3c8fe55d6702514c3f8b95fff21558b63a43eb5a3080d310e5bfd4a7a
+216|Duelist sabre v hatchet|44|2311|unconscious after a skull fracture|-|a9c090260a4c3017b2bc1a5f2be6b64045a01bb5f3b51247794295c432e1aeec
+217|Wrestler sabre v hatchet|42|1832|-|unconscious from blood loss|e62b12806624fbbebb35d088cfa805733a9248ff52dfd2dae256127b6a310242
+218|Brawler sabre v hatchet|55|2656|-|unconscious from blood loss|32bad9b6de4de3d475442cf521c2b013d8a131c0e2a4eb0ee6e91961673f20d4
+219|Vanguard sabre v hatchet|17|854|overcome by pain|-|565dcf787c82e683144c0e94686e84332377c73f9b71255d45db93b26151c6dc
+220|Duelist dagger v hatchet|68|3359|-|unconscious from blood loss|123dfe749a0feeec7e9d71f1d25ef8bc16a346fb898b9649887e5c99e1060f4a
+221|Wrestler dagger v hatchet|45|1991|-|unconscious from blood loss|2c73ccdd152288584c998228181526215951b4f160bcded1414c69d688afa7d4
+222|Brawler dagger v hatchet|3|113|-|unconscious after a skull fracture|89930d27806d529bedd4db13eece62d09b5e66f6dc33048e3c34a2c3857e046f
+223|Vanguard dagger v hatchet|18|911|unconscious from blood loss|-|92ef518373a249a0ee964cbb8cdcdad4e253c2b16e8dddeb8f1b883d58b0bb48
+224|Duelist spear v hatchet|52|2348|-|unconscious from blood loss|455567ace2346ffab0aa3100747c70827763bc6b5ddf06e8f8c3d00ca1ce6f6c
+225|Wrestler spear v hatchet|39|1735|-|unconscious from blood loss|cd9274abc930067349d065116f8d93a089134b7dce89e6a12611a570fbd8a872
+226|Brawler spear v hatchet|59|2883|unconscious from blood loss|-|e792b0bc7884456fcbc985f7027b3c7c00cb048d5b7f6e09a6a448e31fa25808
+227|Vanguard spear v hatchet|26|1303|unconscious from blood loss|-|59b00dc5b552edb2254523b035a287140cef10a610c08533e61e1aec84e7b34f
+228|Duelist hatchet v hatchet|44|2107|-|unconscious from blood loss|426513ac84ef577043ae71ae0a772cc2e76f9f3efecf13c2418e43f6bfbdc8c9
+229|Wrestler hatchet v hatchet|83|3750|overcome by pain|-|3120f207fec8bb78f4524a0bfc796a40f3b98f78215d0191e29d40520f069d92
+230|Brawler hatchet v hatchet|38|1884|overcome by pain|-|e4cb144f87659bc9236ecbc0c771ab9e11b12ad2cf7401dce49f5cd84b87b13b
+231|Vanguard hatchet v hatchet|15|961|unconscious from blood loss|-|779594e0f1a13d9c44d14daba8d8d24f210fd4e9792f1321c109845e30dadcd3
+232|Duelist mace v hatchet|31|1582|unconscious from blood loss|-|f96f13fe973bccdba841fbc06d7e849c01d352670bc9e2a1ef3837ead27d7f24
+233|Wrestler mace v hatchet|47|2226|-|overcome by pain|a8e6745723f10f70c575f1b23feb3b58fe3bd425111c408f072401d5f2bb30e7
+234|Brawler mace v hatchet|62|3056|unconscious from blood loss|-|049d8f93ae62d239fdc771e71c7bd422fab414d0e3e09f180bd37eaf95db6167
+235|Vanguard mace v hatchet|15|780|unconscious from blood loss|-|88ac7a40dc5f3b6cdca6cc5bf719e5cc4dc80952939767d304fe37f4259837bc
+236|Duelist  v hatchet|38|1856|unconscious from blood loss|-|84739c203c2bffa1ec3dc319aba25f2d6fa1abcdb6643134cdf156710b1c81f8
+237|Wrestler  v hatchet|97|4592|unconscious from blood loss|-|53cf54ef9a5ce879db5c7f24e192e8723f561fa980a24bda5ac1aa2bc444620c
+238|Brawler  v hatchet|52|2881|unconscious from blood loss|-|bf3606d8d656c140dce39fec1940e4062be968f8911a2f56489edbe2c299db2b
+239|Vanguard  v hatchet|32|1597|unconscious from blood loss|-|1b67c3c83ca4e256371e4a6dd05d17c6e2824c2b2f1e3e8af7d7d09e1f52475a
+240|Duelist sabre v mace|36|1755|-|unconscious from blood loss|5b5622ae00dfb6808779fe80e1110a951b7d14c561fc0f291f2dd640f14ce636
+241|Wrestler sabre v mace|52|2522|-|unconscious from blood loss|4f71736410cec8c934c038996a53f16e5f52836a8478bc859e65c8455e249458
+242|Brawler sabre v mace|28|1461|-|unconscious from blood loss|a4609a9f2daf3526e8391bbd51015d6850869072ba178725cb2430fec6d29a74
+243|Vanguard sabre v mace|13|744|unconscious from blood loss|-|312d9bd65caa3b930a5261338665a0c9331408717d9793d56d3d70aeafc92b02
+244|Duelist dagger v mace|40|2024|overcome by pain|-|3ada14aeeca7cfcfe1330018523b3eef4fd2b4e587dda57680c1a2cd3d65cef2
+245|Wrestler dagger v mace|49|2019|-|unconscious from blood loss|20819fecd2440791ab4f8ebb824e7cea640cd975bbed645091fa96396b4276bb
+246|Brawler dagger v mace|30|1738|overcome by pain|-|fc175da7242a5b7a390d86ac9bea27386ce3da0339a215d748200fb43d112d62
+247|Vanguard dagger v mace|22|978|unconscious from blood loss|-|353b93c3f5d9779ec35f842304c0c91f548080c1b0b2ad7fae72d1099293ebd0
+248|Duelist spear v mace|10|403|unconscious after a skull fracture|-|c57216ef8572d262bf300bc46c87042fb4d3e0d42f8a4445d2c9d6eae4609754
+249|Wrestler spear v mace|105|4562|-|unconscious from blood loss|01ccc77abab6047fa7818c4341a1111d3478e01ba2a6115a7326d44cdfba6e0a
+250|Brawler spear v mace|83|3757|-|unconscious from blood loss|374492545303874836ec345afce8c20f8ddadbfb682c9caa5aa6c46380cce02a
+251|Vanguard spear v mace|31|1448|unconscious from blood loss|-|e1df2a7dde8be7c73e13a55d701f04d7f9384ac0c2af7cd0e2259e8c1bdeedfd
+252|Duelist hatchet v mace|21|1032|unconscious after a skull fracture|-|d0fdabc98ccae3dab3088065db1a1ce3193e97e3d8b129f67bcb2eb4b5a7c2ed
+253|Wrestler hatchet v mace|25|1242|overcome by pain|-|405742ed079aeded2b538abf7ae491059bb836858a509fae484f1c221d496d9c
+254|Brawler hatchet v mace|16|635|-|unconscious from blood loss|12faea0e26ad8e8cbe4f1a9201b876cce320e383a387956e4456e9ede7da05d4
+255|Vanguard hatchet v mace|17|1041|overcome by pain|-|6ead9307fde9df67d5e0cc17622b8ea56841244b69e7f182c3b5691e1f2d346c
+256|Duelist mace v mace|54|2809|overcome by pain|-|247c64dbb61949a1330eb74d28f2c74205ff39f8976ca8aa18c3cfeb9d917941
+257|Wrestler mace v mace|81|4256|-|unconscious from blood loss|cddbc74b41ea549890bede08b663224676f971712ae8c05230dd7ca576e2324d
+258|Brawler mace v mace|30|1799|overcome by pain|-|1c9047c48f674258fe5bbfab4d41e1b30589fdca69f3163c6ba4863c6e94d5db
+259|Vanguard mace v mace|18|1011|unconscious from blood loss|-|9cf2fc3104202990044ea825ca41360f7dab2a6ca31c9a2a4c12e4a146d9bbde
+260|Duelist  v mace|52|2359|overcome by pain|-|1dc144f71c51563e44774f86b6d214ae1263b6308cacdee6b7fe0a7405e33f8b
+261|Wrestler  v mace|33|1570|overcome by pain|-|9c9bb73aafcd948cf7ecb5c98681735859304b7dca895c86ef02696088b5abe1
+262|Brawler  v mace|39|2011|-|unconscious after a skull fracture|f901fd50b334bcc952fc13e05d78c90f7a99219ffe9f91c3ec70cbc85ff62fec
+263|Vanguard  v mace|19|1100|unconscious from blood loss|-|43dd6da041282ac717b12b3beda16163823473847df7b932527b3628df6b1279
+264|Duelist sabre v |48|2196|unconscious from blood loss|-|02b5018fa6132e608840b8939bc24866d4718bd5f841a95f130c25f4a6c99acc
+265|Wrestler sabre v |71|3280|-|unconscious from blood loss|8950edb3fd30cd09a49633aeb147789740f13e194c42e02cbf5ff89affc01086
+266|Brawler sabre v |35|1623|-|unconscious from blood loss|209632292d009cb07f44cf28d94aa0b544ee1b93afea92470a4c715a25c0e9ee
+267|Vanguard sabre v |20|1074|overcome by pain|-|5cb12f0c31c485d600c106b6dd4bcb03f7ae721380abf15f7abb1a1b779b6b23
+268|Duelist dagger v |61|2924|-|unconscious from blood loss|c02beec8e0eea73416f2cd94b1fce580a623a89d54a893f7835f2a04c3e28374
+269|Wrestler dagger v |40|1506|-|unconscious from blood loss|08af475328008e26bd1e0f48246b811f0fec8fdd42cba375bba4e2fb0d2c54c7
+270|Brawler dagger v |52|2382|-|unconscious from blood loss|cb6d1bd45981ca760b6e7b31114cbeebf0faf838ab8f92cbfdd398d1cd1c7db8
+271|Vanguard dagger v |18|1027|overcome by pain|-|bb7c942151c78a5694340ff5179d40e1dc541676305b0a253457df9eec95a505
+272|Duelist spear v |25|1140|-|unconscious from blood loss|648be29127a78f4aeceac60da93041ab8331527f62025151073fd6330c26d5ac
+273|Wrestler spear v |29|1144|-|unconscious from blood loss|0539e716077b7b0b1e3e0c1d9e46db90123e9db1fe87b808c17341991a007140
+274|Brawler spear v |51|2150|-|unconscious from blood loss|64c1ce8c806378bcd77b09311b056ebd1d2d8a4d82e781ab989816198f470fe1
+275|Vanguard spear v |41|2114|unconscious from blood loss|-|9e40ccb95caf933d8938b2720bd115b214c339707fb33ceb61d39bc424dee175
+276|Duelist hatchet v |51|2624|-|unconscious from blood loss|6952ad82282d55bdd450b09b2fd560b150aa7395366f7019bdd791c52986ee70
+277|Wrestler hatchet v |42|1816|-|unconscious from blood loss|991803f07256ce9931e14c8f38f713e60ce9a0fb0f9ec5245eb7e16cf1064e96
+278|Brawler hatchet v |42|2207|-|unconscious from blood loss|497138dc17ad61963b189177b1a0d7824ffffe94df49cbd80adbd54d3a94f24f
+279|Vanguard hatchet v |16|894|unconscious from blood loss|-|8dcb4cd953ca675db08584fdcc8e09492409a46cd96c6e7b3a014e7c8269e784
+280|Duelist mace v |32|1539|overcome by pain|-|e9591d7907564d3970f46b8a72992b7292c78f4a78bb2288654843abfa6957bc
+281|Wrestler mace v |70|3290|overcome by pain|-|1c137764a1ab68d3c4a1749582ebd9856ec169a679e688132f9352e884cfa984
+282|Brawler mace v |62|2915|-|unconscious from blood loss|dfcfa32a58918027c49bbf69468e1e017c1c64ff84d145bd4bf0dfc051430de3
+283|Vanguard mace v |20|1096|unconscious after a crushing blow to the chest|-|b6daa4590430a14bc524f35c8c6addaa33c0443ea4777b631aea869015592870
+284|Duelist  v |44|2023|overcome by pain|-|075249723fa9da7e8bc2b64cf1728287cd0778e14ef03620d23f5f487adce331
+285|Wrestler  v |74|3409|overcome by pain|-|41359a5a7c6e5cff2bd09493dd822baa033dc4e7c72fdf197eafa4aca693e4e2
+286|Brawler  v |57|2745|-|unconscious from blood loss|0d7294aa268dcacd16d911454c7941c3074779dcf25cb2efe3f26a6f8c341827
+287|Vanguard  v |18|892|unconscious after a skull fracture|-|264535f0c33dbaa7a83e67b374dfcced8c5d40fdfda41f0310402225e672490e
+288|drill disarm|16|879|unconscious from blood loss|-|69694680f42957ab14a57061ffb4354c74d9acf1f15acd285eeedf90c9ec480c
+289|drill disarm|42|2190|-|unconscious from blood loss|1d2fc38082ab13b0d3499948cf1b42241281573176c2c1e63a997138973e4fc4
+290|drill disarm|20|988|unconscious from blood loss|-|3433686db996e04467648114159c0e121918a015a5e496dd9f7989b8e12ca657
+291|drill disarm|36|1758|-|unconscious from blood loss|908fd8b78a9e2c54e3616c99e3e536a0de78e3f6ae3dc4566ccfe89b9aac61e3
+292|drill disarm|20|1091|-|unconscious from blood loss|c832f7235079c5451766358f91098280512b2e6589bb43c3d6823f83313fe047
+293|drill disarm|37|1587|overcome by pain|-|40518ff4aea0f4ca4b89660e3d7e09cc9ce651af93272e5aa4a925e9e43e5bb7
+294|drill throws|64|3231|-|unconscious from blood loss|ac31b6b8eabfa575d6c7ed9af91c0430397467d1dc42066dee2d47714f275687
+295|drill throws|62|3130|unconscious from blood loss|-|615c69eb676a8bd43b14ef71d41495b38cc697dc9a5cc659c41b9ddf120b4968
+296|drill throws|51|2358|overcome by pain|-|a65ca15cde78c799f61f9a8ad979915837c04598c31fa8a1d645d80e47cb61d6
+297|drill throws|53|2582|-|overcome by pain|7b10f48ce3dcfbba37a657170621b5709426b1502e7c1f674fd71387db6e3030
+298|drill throws|43|2465|overcome by pain|-|cf72e7c201517ef3a1d0f6475bcc30df866193166b7fbe412d4273aabad2e705
+299|drill throws|56|2955|-|unconscious from blood loss|61f349d0d8aef33d1f7f2cda2e7cd551be25bf1d9dd300de2fd6b18f09a14645
+300|drill arms|67|3008|-|unconscious from blood loss|9f087bc3dc58aa6c5e47a6f73cf188895119e4ec872358fe7f4e95bf633146ad
+301|drill arms|70|3268|-|unconscious from blood loss|8b903234069e6fbd63dd28ab39e31b6e284e31a3f52a0676c6b85c9dff821f0c
+302|drill arms|95|4866|-|unconscious from blood loss|d00e967470c4d9c01899ea52663439e10bd8ee93f048a57deeb06caa9cd8e28d
+303|drill arms|60|2789|unconscious after a crushing blow to the chest|-|bea51037d1d56cc00b346e64dbac54846517180abc32e41aeb140b098e9d3b7d
+304|drill arms|46|2133|unconscious from blood loss|-|1220652bc74ce34443d1b5e1b72f84abdab34bf81d5c6cb6f25da55903093539
+305|drill arms|54|2453|unconscious from blood loss|-|45c9e60dceed0b6673326bf1e9dd9c0d74c7017f0dc121311096e6d3d06f8932
+306|drill legs|68|3672|unconscious from blood loss|-|18d9aeca97006c3b79020ff9891a2969330c1d216f044856a49712eacde70c8d
+307|drill legs|74|3768|overcome by pain|-|75dff52c2efbe95e0e3f3defbf01dbcc76c53ea0b57baf12c0a19f8e911c871e
+308|drill legs|114|5302|unconscious from blood loss|-|2739a0c4911a1cf52ae0071b7a44fabc9c31eabce00eb8c42021874e186f17b6
+309|drill legs|59|2880|overcome by pain|-|41bc20043b352d3bb3a5add96c10d9684d6bc25b58e91242c60a92b158180c33
+310|drill legs|91|4674|overcome by pain|-|8e47579782aa032ee9909114e8ce3d47e4b0a809505431f81c0810f6a55aa571
+311|drill legs|60|2954|overcome by pain|-|ae732e8e8d582e7554db7c8d37c8d3c26bc1580b9bcf3c9aee78074574e5dc77
+312|drill hand|32|1679|unconscious from blood loss|-|4ea453614c5b93b78d64863b6d8d5e6f099dabc44426f345d347d755d16a5ed6
+313|drill hand|41|2030|unconscious from blood loss|-|b36eff3ff8d075291e7ce322a2eb7a9e8c25bb37c715c3ffa3843cf46449d971
+314|drill hand|22|1226|unconscious from blood loss|-|1d2fefb1e9f9e3782f30eafbd5411d6c50f0149a9c129329103a35b456862e07
+315|drill hand|36|1713|unconscious from blood loss|-|8d30df9eb2b2564f87c110ea958f4dfee4e883a114785ca46542715b438f63d6
+316|drill hand|33|1671|unconscious from blood loss|-|d40493d4839a7295790f42b26ef8009cd52522c810f09770a898eba62c8494c1
+317|drill hand|25|1391|unconscious from blood loss|-|285e8bd7865949346c09c4fd20ab531079868cde2b59b914815d2dc8a3ad7c89
+318|drill blood|8|457|-|unconscious from blood loss|5d35534a23939d359d9c071dff6e2904721be2294f3ac7515987f29837cae13e
+319|drill blood|15|591|-|unconscious from blood loss|92c6a2aa79b1ef0c644aadc48b9e32c7d7b411027f01d1aecda51cd4b0193f71
+320|drill blood|8|457|-|unconscious from blood loss|00be39c3487ff217a190ff0b82a2621640ee8acd3f07da64521f37f3736eb803
+321|drill blood|13|563|-|unconscious from blood loss|e41e37b2179689b5dbbd1f33ae0d339f0f3adb68e24ef95c60f51630d31a1535
+322|drill blood|7|325|-|unconscious from blood loss|66662d5eb71ba579a65b0cb65a924e34138d47e451e571f00719eb0f42d6db18
+323|drill blood|15|591|-|unconscious from blood loss|71b8cd2db30eae92eefc1220984c6b5b837afbefd92fbe807e01f800b77ac46e
+324|drill rush|17|949|overcome by pain|-|8db811881c28083f4e5a4f750d94ef74d0e4f2113635607a99534c0e3af07608
+325|drill rush|29|1418|overcome by pain|-|4b0dc364d504177133ee8b5656bf2012f87472778dbc61ab3444f21ef41850f0
+326|drill rush|26|1336|-|unconscious from blood loss|ef612a1782293361adc22ab4e228b9d2824cf38148ccd169491fc3bd6fc398f0
+327|drill rush|34|1812|overcome by pain|-|f11d2022ef7845d057581e60612727ec6d733c28e4411a838d66a429d3618d9b
+328|drill rush|21|1071|unconscious from blood loss|-|11f81aaff973ef2e50c9b4df3cc0c99568bfef0fd32b207fb7ff182f63934e5c
+329|drill rush|25|1453|unconscious from blood loss|-|c1e72a507c32be2785a35cec413cac07b15d7f3279320e10519817d03da7d51f
+330|drill inside|4|133|unconscious after a crushing blow to the chest|-|c02fe893a41283a2046b7cbd745bc223164936199ae7b6f4a61244b03272970b
+331|drill inside|20|882|unconscious from blood loss|-|0ed2f81ab59a0e5d9474bba39d7f58bbe31ce8502b1c8c925ddd34d50866751d
+332|drill inside|38|1709|-|unconscious from blood loss|da439e382b2a495f9e790b7be230c2df3abf604ec0c1cf52f0328ee64ba701c4
+333|drill inside|38|1631|-|unconscious from blood loss|6295eef209053dad2eeb2c12a9abdf872b0362099703502ecfd16aaa3e593f2d
+334|drill inside|47|2256|unconscious from blood loss|-|28e8814483fbbea65c18c5e350eace998725b7fd58efff4bde791431e4a13fac
+335|drill inside|25|1335|overcome by pain|-|7bc1e0ba3d08e419310a8e65e331a59424a6a2be231c6eb6d31605ec8f72d542
+336|career Duelist 0|74|3526|unconscious from blood loss|-|ea061a787eac1ee13e3114bcfc052d5b337af5d54ca105f8a5b1990a8d5b51a4
+337|career Duelist 1|25|1246|-|unconscious from blood loss|c344577b53ce14a1c1afb3ca04bec784ed878e69a50524de64ff4e7fa8964d7e
+338|career Duelist 2|76|3731|unconscious from blood loss|-|d6ddf0421b1c545741dc1e6ead226c7763d6941c0b7f636cf06f6fd56e44fe58
+339|career Duelist 3|34|1487|unconscious from blood loss|-|8706e77021b72299ad32f3d55cd3cf084f7a7aea572174d188bb4632646adb34
+340|career Duelist 4|19|1047|unconscious from blood loss|-|9e5798bab045a411fbf86614f40d8d59f92ff410af9c3c0a9886510afc799abe
+341|career Duelist 5|21|1147|unconscious from blood loss|-|684d9b9a674be36c73667849f0805f2c96c1e7ab3346db80dfbaf0b4a99e68cc
+342|career Duelist 6|13|498|unconscious from blood loss|-|3703283e93f5bb127812cd0820a38f6f958dc826a671f82468e3e2d6a35df775
+343|career Duelist 7|10|446|unconscious after a crushing blow to the chest|-|10a46b2a788254be6f08a797ef0a86e22241e25c55117b07ff28b640f519eea1
+344|career Duelist 8|31|1375|-|unconscious from blood loss|ab59646d6dd4aee07e97686d7295b4c8f1840c8fd81d7fb5deaca37368558228
+345|career Duelist 9|18|866|unconscious from blood loss|-|8a8e7e5db5234b81ef5d930abc16c0a2965a0bd070a6406b7fe303b6e632540a
+346|career Duelist 10|7|317|unconscious from blood loss|-|7e05bda5c9d123ff2b540ff717909e7dff9369f00b97e3f599a2e471421a273d
+347|career Duelist 11|26|1288|unconscious from blood loss|-|728459a2d494e8ce805f30106d60736a89d17700e937b5a8fcac74e2bb05df22
+348|career Duelist 12|30|1213|overcome by pain|-|5a248a959d2a64251b6924b01c08ec9018af979c5c5b6424427a24002202f962
+349|career Wrestler 0|24|1079|-|overcome by pain|8842e6bb65881a0b97493c580e3a662142e6df0e8e0db5f90075449d6be0757d
+350|career Wrestler 1|35|1472|-|unconscious from blood loss|e06088b5dfdc11982d1cf9033025a6862f6804b153dbda2388ecd6341b13fdbd
+351|career Wrestler 2|31|1471|-|unconscious from blood loss|cf6381d7e5902bffbd2e18ebdc0ea72d56aa3adba21d5b205668f0f2661aca91
+352|career Wrestler 3|42|2149|unconscious from blood loss|-|40a926293a114269dc0cb8b679684702b2df79a4cbb246319ba7cfdaf49d3a14
+353|career Wrestler 4|25|1064|unconscious from blood loss|-|3264b9d7b4e92c927b6818ba2b4d7b4be3e2080b16d1c1fd705fd9ec86e4941a
+354|career Wrestler 5|36|1461|unconscious from blood loss|-|6afcaaa4ec73abbd8ed0c1de54433cf269ea66a2d47a9465c8d7203aace4af41
+355|career Wrestler 6|21|973|overcome by pain|-|0cba0be85a66e32d5de9391e2dc454c3dc569f7e555cb314ea37b32f7bdfe0df
+356|career Wrestler 7|36|1518|-|unconscious from blood loss|be109597544c9fa346eb03d1151ec43b43379cab898fcce323c836588aeeb471
+357|career Wrestler 8|28|1178|unconscious from blood loss|-|3b9c49e025c486e832cd5c9a8ddfdbfd4c2afeb8c1d7180899b1cbbb6cf7cdc3
+358|career Wrestler 9|35|1564|-|unconscious from blood loss|443d3fc2bd57e02fedf01e99ea4e1016ee80228e8df9717506927c8372e48b90
+359|career Wrestler 10|28|1394|overcome by pain|-|57bc907bdf5ab847465015699e060d125d060226c5545b8d35025858f1e153b4
+360|career Wrestler 11|38|1599|overcome by pain|-|4583e8d381afb9409fc0ba0b68013abc373e2e477e886c51e181c4b4db930b3e
+361|career Wrestler 12|28|1193|unconscious from blood loss|-|bf68e5d8ba6b3a57984c9249b049bf5a60203c21ad21334e62b9209b9ac48e13
+362|career Brawler 0|51|2203|-|overcome by pain|cd9fc9ce865e246d4c025498fc7f6eb768c2edbabe69289b92180986eb4da8db
+363|career Brawler 1|63|3482|unconscious from blood loss|-|748c7fd53dcc2243455bfe5a185b42910486a793c64d0eb85619efa244e55f2c
+364|career Brawler 2|46|2149|-|overcome by pain|62045c03d4c07f0a87bd36522ce4fe78cf735922023645fae8a599a9922f2c31
+365|career Brawler 3|28|1484|unconscious from blood loss|-|8cbe0a8d20ce46963dce1e16388d0114a17937c0b8a3154b4c9027ac9c3beb6f
+366|career Brawler 4|34|1594|overcome by pain|-|87da4ab12c913493b73546bea3e139dfdb8483ffcd197ab6675a016905853a89
+367|career Brawler 5|33|1656|unconscious from blood loss|-|6ff0a5c37e264c02dae6e551b9b38c68f3a54b2bce12734edfb20fb384cdadb2
+368|career Brawler 6|22|1047|unconscious after a skull fracture|-|a4110a6ae0b5bc01083084d2f9b5b156295148262da13e08e42d1f2f475223e8
+369|career Brawler 7|27|1279|unconscious from blood loss|-|f07bd45c422c74b6102341ab0f2519acdf09ff36a0fec3aac11915d62ad1e104
+370|career Brawler 8|33|1468|unconscious from blood loss|-|d84a8fdb279ebbac24654c2184b9d27d864e43acd386c910cd831d157da99550
+371|career Brawler 9|37|1664|unconscious from blood loss|-|07160bbac4edc9535f051a22fb3759030bdbfb32748754c0f3483a4400091c75
+372|career Brawler 10|23|1047|unconscious from blood loss|-|36c63b376346aa0c7898b298e9d573d6a1d045ee340d1e4fc9ea8e88d21cf786
+373|career Brawler 11|50|2423|unconscious from blood loss|-|1427453edd2364b65208cb3d7781c1a250aeef98558ed9026454de1eed50eb32
+374|career Brawler 12|22|1030|unconscious from blood loss|-|4e53fca3891b5deb7d8e82f5d4944c7589f230ee6e808506eaa585405716a037
+375|career Vanguard 0|54|2974|unconscious after a crushing blow to the chest|-|467afa5680290cad6b1686f500f42ae425440ff4729ab32fe214a9acb56af7e9
+376|career Vanguard 1|43|2752|unconscious from blood loss|-|484d4ed2b19ab2676614ee2bdb054071bbcd8dfd670d304fcc57ec24bc14648a
+377|career Vanguard 2|36|2285|unconscious from blood loss|-|844d66a6ac5b270ba432f55d63f79c10d0e9a5e03c6dd1676aa05e7d9bf75cfa
+378|career Vanguard 3|26|1372|unconscious from blood loss|-|0f3f76f8d4932fba3cd287b7b90bad7775358699a38d770e7e57ce436bc21969
+379|career Vanguard 4|15|808|unconscious after a skull fracture|-|5c6990c730d0ec7ddce1e8853397c08a613dcb883b3a51d0a56df61296f6c96f
+380|career Vanguard 5|23|1324|unconscious from blood loss|-|744cfaa6f1433ed970e04432f56e56bc5f55a1244346f78811a385d60d8bf93e
+381|career Vanguard 6|17|920|unconscious from blood loss|-|f808285da6170054ed9751613e98140837d7db889b805663f8447b9edcd592e1
+382|career Vanguard 7|28|1646|unconscious from blood loss|-|d951e5495de10e3e8a0716f636845abe3243e45594767e33668eb95e495c0396
+383|career Vanguard 8|9|539|unconscious after a skull fracture|-|1eb96d3609eecaa7c77b959f958832cafd5dd82f34651263b54e6b420a7d0f81
+384|career Vanguard 9|20|1157|unconscious after a crushing blow to the chest|-|441fa0c82afff1af4abde39c50cb5ba08d43444f598741be00e32cdc49a8e7dd
+385|career Vanguard 10|40|1906|overcome by pain|-|fb8071f83aed908b37b94083038fb5fe9a1e6d28e6dc54297a50b4ea3e06ae81
+386|career Vanguard 11|18|822|unconscious after a crushing blow to the chest|-|44219398281b05b02a6e6f14d7d7df1906acb2a11da3b5290d27a8d9d889fe8e
+387|career Vanguard 12|5|311|unconscious after a skull fracture|-|9c15e51504fbfd3419416e3e600073533863e58f0167e62f982af75b09a9914e

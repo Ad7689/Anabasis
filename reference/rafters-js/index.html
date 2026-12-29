@@ -1,0 +1,150 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rafters · The Cinder Ring</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111519;color:#eee4ca;font:14px system-ui}main{max-width:540px;margin:auto;padding:8px 13px 26px}button{touch-action:manipulation;background:#22292b;border:1px solid #3c4342;color:inherit;border-radius:7px;font:inherit;padding:9px;cursor:pointer;min-height:42px}button:active,.on{border-color:#f1b965;background:#3b3024;color:#ffcc7f}header,.row,nav{display:flex;align-items:center;gap:7px;justify-content:space-between}header{height:47px}h1{letter-spacing:4px;font: bold 22px Georgia;margin:0;color:#f0c57d}header button{background:none;border:0;font-size:13px}canvas{width:100%;display:block;image-rendering:pixelated;border-radius:6px 6px 0 0}#meta,small{font:11px monospace;letter-spacing:.6px;color:#c8bfa8}#meta{text-transform:uppercase;background:#292627;text-align:center;padding:6px;border-radius:0 0 6px 6px}.fighters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}.fighters button{text-align:left;min-width:0;font-size:12px}.fighters strong{font: bold 17px Georgia}.blue{color:#84d9c9}.red{color:#ffab89}.bar{height:4px;background:#444748;margin:6px 0}.bar div{background:#d9a354;height:100%}.report{padding:4px 0;line-height:1.42;font-size:13px}.report b{font-weight:600}.threat{background:#382725;color:#ffc0a2;padding:10px;border-left:3px solid #e68f6b;margin:7px 0;font-size:14px}.light{background:#203231;border-color:#8ed8c8;color:#a5edda}nav button{flex:1;font-size:13px;padding:6px 2px}#actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.move{text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:80px}.move b{font: bold 16px Georgia}.move span{font-size:12px;color:#c0b8a7}.move .row{width:100%}.move em{font: bold 13px monospace;color:#90dac5}.move small{letter-spacing:0}.first{border-color:#d6aa62;background:#332c22}#filters{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}#filters:empty{display:none}#filters button{font-size:12px;flex:auto;padding:6px}dialog{border:1px solid #67533a;background:#1b2124;color:#eee4ca;width:min(94%,490px);border-radius:12px;max-height:86dvh;padding:0 16px 16px;line-height:1.5}dialog::backdrop{background:#080907c9}dialog header{background:#1b2124;position:sticky;top:0;height:60px;font:bold 20px Georgia;color:#f0c57d}dialog header button{font:15px system-ui}dialog p{margin:7px 0 14px}dialog .row{padding:4px;border-bottom:1px solid #393d3b}h2{font:24px Georgia;color:#efc07b}footer{font-size:12px;text-align:center;color:#afa998;margin:12px 0}#ending button{width:100%;margin:5px 0}#scroll{overflow:auto;max-height:132px}#scroll:empty{display:none} @media(max-width:365px){main{padding:5px 8px}.move{padding:7px}.move b{font-size:15px}h1{letter-spacing:2px}header{gap:1px}}
+#actions{grid-template-columns:1fr;gap:6px}.move{min-height:63px;padding:9px 11px;gap:6px}.move b{font:normal 17px/1.22 Georgia,serif}.move .row{flex-wrap:wrap;gap:2px 6px}.move em,.move small{font:12px system-ui}.move em{font-weight:600}.report{font:16px/1.38 Georgia,serif}.report b{font-weight:normal}.effect{font-size:13px;color:#eac785}.first b{color:#ffda98}#scroll{max-height:none;overflow:visible}#meta{letter-spacing:0;text-transform:none;font:13px system-ui}.threat{line-height:1.36}main{max-width:490px}.fighters button{padding:7px 9px}dialog hr{border:0;border-top:1px solid #393d3b}#body small{display:block;margin-top:10px}footer{line-height:1.5}
+#body details{border:1px solid #424448;padding:10px;margin:7px 0;border-radius:6px}summary{cursor:pointer;min-height:30px;padding-top:4px}#body details p{margin:6px 0}.wound{border-left:2px solid #ba7351;padding:3px 10px;margin:12px 0}.targetgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.targetgrid button{text-align:left}.targetgrid small{display:block;color:#efc07b}.aimlist{display:grid;gap:7px;margin:10px 0}.aimlist button{text-align:left}.aimlist small{display:block}dialog{overflow-wrap:anywhere}#heading{font-size:18px}#body h3{font:19px Georgia;color:#edc17e;margin:15px 0 6px}nav button{min-width:0}#body .row{gap:8px;flex-wrap:wrap}
+#guide{font-size:13px;color:#e7c992;line-height:1.4}#guide:not(:empty){margin:9px 0}#guide button{width:100%;color:#efc07b;border-color:#69533c;background:#292421}#endingOptions{display:grid;gap:8px}nav{gap:4px}nav button{font-size:12px;line-height:1.15;overflow-wrap:normal;flex:1.2}nav button:nth-child(4){flex:.75}.move span{color:#e0bd89;font-size:13px}#filters{gap:5px}#filters button{font-size:12px}
+[hidden]{display:none!important}#setup h2{margin:9px 0 4px;font-size:25px}#setup h3{font:600 15px system-ui;margin:9px 0;color:#efc07b}#setup p{line-height:1.42;margin:8px 0;color:#ded7c8}#setup .intro{font:16px/1.35 Georgia;color:#cfc3ac}#classList,#weaponList{display:grid;grid-template-columns:1fr 1fr;gap:6px}#classList button{text-align:left;min-height:60px;padding:8px 10px}#classList b{font: bold 18px Georgia}#classList span{display:block;color:#d3cabc;font-size:12px;margin-top:3px}#setup button[aria-pressed=true]{background:#193836;color:#a2ecda;border-color:#85ccbb;box-shadow:inset 3px 0 #85ccbb}#weaponList{grid-template-columns:repeat(3,1fr)}#weaponList button{display:grid;justify-items:center;gap:3px;padding:6px 0;font-size:13px}#weaponList canvas{width:28px;height:28px}#kit{color:#88d5c5;border:0;background:none;padding:3px 5px;font-size:13px}.random{display:flex;align-items:center;gap:8px;min-height:43px}.random input{width:19px;height:19px;accent-color:#85ccbb}#enter{width:100%;background:#ecc178;color:#231a14;font-weight:bold;min-height:49px}#setup details{margin-top:12px;color:#c6bca9}#setup summary{padding:9px 0}#setup details button{flex:1}#setup{padding-bottom:14px}#classInfo,#weaponInfo{font-size:14px}#weaponInfo{min-height:40px}
+#drillArm,#drillLeg{display:block;width:100%;color:#f0c57d;margin-top:9px}.move .effort{font:12px/1.4 system-ui;color:#c4cecb}.move .weak{color:#ffb185}#manage:not(:empty){display:flex;align-items:center;gap:9px;font-size:13px;color:#edc789;margin:8px 0}#manage button{font-size:13px;min-width:120px;border-color:#8a734f}#manage div{flex:1}.fighters button{line-height:1.5}
+.trials{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.trials button{border-color:#a48250;color:#f4d69a;font:18px Georgia}.trials small{font:13px system-ui;color:#d9d1bf}.move .row{width:100%}.move small{font:12px system-ui}#view{font-size:12px;padding:5px 9px;min-height:34px}#opponent{padding:8px;color:#fde7be;background:#21262b;border:1px solid #70604b;border-radius:6px;font:16px Georgia}#setup .row{flex-wrap:wrap}#danger .threat{line-height:1.4}
+.blood{margin-top:5px;line-height:1.4;color:#edb3a6}.blood.urgent{color:#ff9680}.blood strong{display:block}.pool{margin:4px 0;height:5px;background:#432328;border-radius:2px;overflow:hidden}.pool i{display:block;height:100%;background:#cf4941}.urgent .pool i{background:#ff6956}
+#displayOptions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+#displayOptions label{display:flex;align-items:center;gap:8px;color:#e8d8b7;font-size:14px;min-height:38px;cursor:pointer}
+#displayOptions input{width:18px;height:18px;margin:0;accent-color:#96dbcc}
+#displayOptions #view{font-size:14px;min-height:36px}
+#actions{margin-top:3px}
+#actions .move small,#actions .move em{font-size:14px}
+#actions .move{min-height:58px}
+#duelbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}#duelbar #meta{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}#goBack{color:#ffdb91;border-color:#987448;font-size:14px;min-height:40px}#goBack:disabled{opacity:.45;cursor:default}
+.tune{margin:9px 0;padding:10px;border:1px solid #49443d;border-radius:9px}.tune summary{color:#f1cc93;cursor:pointer;padding:4px}.tune label{display:block;margin:10px 0}.tune input,.tune select{width:100%;accent-color:#dfa558}.tune output{float:right;color:#9bdacb}.tune button{margin:2px;padding:8px}#camp{font:16px/1.4 system-ui;padding-bottom:16px}
+#camp h2{font:normal 26px/1.1 Georgia;margin:13px 0 8px}
+#camp .row h2{font-size:clamp(22px,6.1vw,29px)}
+#camp .row b{color:#ffd288;white-space:nowrap}
+#camp .row+ h2{margin-top:6px}
+#camp p,#camp span,#camp .kit{font-size:14px;color:#c9c6b9;margin:6px 0 12px}
+#camp small,#camp span{display:block;line-height:1.4}
+#camp small{font:14px system-ui;color:#90d6c6;margin:3px 0}
+#camp span{margin:3px 0 0}
+#camp strong{font:bold 18px Georgia;color:#f5e3c5}
+#camp .recruit{display:flex;align-items:center;gap:13px;width:100%;text-align:left;margin:7px 0;padding:11px 12px;background:#1e2527}
+#camp .recruit canvas{width:42px;height:42px;flex:none}
+#camp .pages{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#camp button{font-size:15px;min-height:43px;padding:7px}
+#camp .steps{display:flex;gap:4px;margin:15px 0 9px}
+.steps i{height:4px;flex:1;background:#3d4243}.steps .won{background:#81cab7}.steps .due{background:#eeb35f}
+#camp article{padding:13px;margin:9px 0;border:1px solid #494341;border-radius:8px;background:linear-gradient(130deg,#29282a,#191f21)}
+#camp article em{font:italic 18px Georgia;color:#d7bc9e}
+#camp .fight{background:#edbc75;color:#271d19;font-weight:bold;font-size:17px;width:100%;border-color:#fac785}
+#camp .sale{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #37383b;justify-content:space-between}
+#camp .sale button{min-width:94px;color:#f2c177}
+#camp .sale button:disabled{color:#aaaba4;opacity:.86;cursor:default}
+#camp .campfoot{margin:18px 0 0;text-align:center}
+#camp .campfoot small{color:#adaea8}
+#camp [role=status]:not(:empty){margin:10px 0;color:#9bdfcd;font-size:14px}
+#vista{border-radius:7px}
+#setup #toArena{width:100%;color:#96d4c5}
+</style>
+<main><header><h1>RAFTERS</h1><div><button onclick="help()">Rules</button><button id="newFight" onclick="restart()">New duel</button></div></header>
+<section id="camp"></section><section id="setup" hidden><button id="toArena" onclick="showCamp()">Return to arena</button>
+<div class="row"><h2>Choose your fighter</h2><button id="backBtn" hidden onclick="resumeFight(true)">Resume</button></div>
+<p class="intro">Choose a fighter or try the rush from either side.</p><div class="trials"><button onclick="reset('rush')">Hold the spear<br><small>Stop a rush</small></button><button onclick="reset('inside')">Face the spear<br><small>Get inside</small></button></div>
+<h3>Class</h3><div id="classList"></div>
+<p id="classInfo"></p>
+<div class="row"><h3>Weapon</h3><button id="kit" onclick="selection.weapon=styles[selection.style].best;drawChoices()"></button></div>
+<div id="weaponList"></div><p id="weaponInfo"></p>
+<label class="row">Orra’s weapon <select id="opponent" onchange="drawBodies()"><option value="hatchet">Hatchet</option><option value="spear">Spear</option><option value="dagger">Dagger</option><option value="sabre">Sabre</option><option value="mace">Mace</option><option value="">Bare hands</option></select></label><label class="random"><input type="checkbox" id="randomize" checked>Vary Orra’s opening each fight</label>
+<div id="builds"></div>
+<details class="tune"><summary>Matchup laboratory</summary><select id="slot"><option>First</option><option>Second</option><option>Third</option></select><button onclick="managePair('save')">Save pair</button><button onclick="managePair('load')">Load pair</button><button onclick="managePair('swap')">Swap sides</button><p id="status"></p><p>Both fighters choose automatically. Orra starts with a scripted opening. Compare the same seeds across builds. A fight stops after 120 decisions.</p><select id="runs"><option>5</option><option>20</option><option>50</option></select><button id="batch" onclick="runBatch()">Simulate duels</button><p id="results" style="white-space:pre-line;max-height:260px;overflow:auto"></p></details>
+<label class="random"><input type="checkbox" id="crowd">Fight two opponents · Mara joins Orra</label>
+<button id="enter" onclick="enterDuel()"></button>
+<button id="drillLeg" onclick="reset('legs')">Practice a leg lock as a Wrestler</button><button id="drillArm"  onclick="reset('arms')">Practice an armbar as a Brawler</button><details><summary>More practice fights</summary><button style="width:100%;margin-top:8px" onclick="reset('blood')">Fight a bleeding opponent</button><button style="width:100%;margin:8px 0" onclick="reset('hand')">Fight with a ruined sword hand</button><div class="row"><button onclick="reset(true)">Guided disarm</button><button onclick="reset('throws')">Practice a throw</button></div></details>
+</section><section id="bout" hidden>
+<canvas id="scene" width="200" height="108" aria-label="Tavern duel. You are below Orra, looking down on the tavern floor."></canvas>
+<div id="side"></div>
+<div id="duelbar"><div id="meta"></div><button id="goBack" onclick="goBack()" disabled>↶ Go back</button></div><div class="fighters" id="stats"></div>
+<div id="scroll" aria-live="polite"></div><div id="danger"></div><div id="ending"></div>
+<section id="controls"><nav><button id="rec" onclick="tab('')">Openings</button><button id="all" onclick="tab(moves(you,foe).some(m=>m.group==='Strike')?'Strike':'Footwork')">All moves</button><button id="grapple" onclick="tab('Grapple')">Grapple</button><button onclick="aim()">Aim</button><button onclick="logbook()">Fight log</button></nav>
+<div id="guide"></div><div id="manage"></div><div id="filters"></div><div id="displayOptions"><label><input id="moveDetails" type="checkbox" checked autocomplete="off" onchange="drawActions()">Move details</label><button id="view" onclick="expert=!expert;render()">Show odds</button></div><div id="actions"></div>
+<footer>Tap a fighter’s name to inspect wounds, blood loss and fatigue.</footer>
+</section>
+</section></main><dialog id="modal"><header><span id="heading"></span><button onclick="$('modal').close()">Close ×</button></header><div id="body"></div></dialog>
+<script src="room.js"></script><script src="words.js"></script><script src="anatomy.js"></script><script src="grapple.js"></script><script src="builds.js"></script><script src="effort.js"></script><script src="mechanics.js"></script><script src="reach.js"></script><script src="blood.js"></script><script src="custom.js"></script><script src="lab.js"></script><script src="defense.js"></script><script src="crowd.js"></script><script src="arena.js"></script><script src="game.js"></script><script>
+const $=id=>document.getElementById(id)
+let group='',last=0,shown=[]
+// Only committed moves take a snapshot. Keep the random stream advancing for rerolls. The log is append-only during play.
+const undoStack=[]
+function snapshot(){
+ return JSON.stringify({t,d,you,foe,flank,floor,loose,ash,stool,seq,lesson,turn,pinnedUntil,
+  top:topFighter===you?1:topFighter===foe?2:0,group,last,logLength:historyLog.length})
+}
+function goBack(){
+ if(!undoStack.length)return
+ const state=JSON.parse(undoStack.pop())
+ ;({t,d,you,foe,flank,floor,loose,ash,stool,seq,lesson,turn,pinnedUntil,group,last}=state)
+ topFighter=state.top===1?you:state.top===2?foe:null
+ historyLog.length=state.logLength
+ precise=[]
+ render()
+ window.scrollTo(0,0)
+}
+function render(){
+ $('goBack').disabled=!undoStack.length
+ scene();fatiguePrompt()
+ $('side').innerHTML=flank?'<div class="threat">Facing '+foe.name+' · '+flank.name+' attacks from the side in '+ticks(flank.next-t)+(canTurn()&&foe.next>t+5?'<button onclick="pivotNow()">Turn to face '+flank.name+' · 5 ticks</button>':'. Turn during recovery when free of holds.')+'</div>':''
+ $('stats').innerHTML=card(you)+card(foe)
+ $('meta').textContent=(you.style?you.style+' · ':'')+position()+(expert?' · Tick '+t:'')+(floor.length?'  /  '+floor.join(' and ')+' on the floor':'')
+ if(linked(you,foe))$('meta').textContent+=' · Weapons bound for '+ticks(you.tie.until-t)+' · See Gear'
+ $('scroll').innerHTML=t?historyLog.slice(last).map(line).join('')+[you,foe].map(a=>condition(a,historyLog.slice(last).some(e=>e.name===a.name&&e.text.includes('close enough to bite')))).filter(Boolean).map(x=>'<div class="effect">'+x+'</div>').join(''):bloodLesson?line(historyLog[0])+'<div class="effect">'+opponentName()+' still has her hatchet. Watch her blood loss while you fight.</div>':trial?'<div class="report">'+(trial==='rush'?'Your spear is level. '+opponentName()+' has a dagger. Thrust now, or hold the point and let her come to you.':'Your dagger is well short of '+opponentName()+'. Knock her spear aside before you rush.')+'</div>':handLesson?line(historyLog[0])+'<div class="effect">Your elbow still works. Strike now or pick up the sabre with your left hand under Gear.</div>':legLesson?'<div class="report">Catch '+opponentName()+'’s right leg and take her down. Follow the gold moves for a kneebar, or choose an ankle lock under Grapple.</div>':armLesson?'<div class="report">You are on top. Follow the gold moves to trap '+opponentName()+'’s right arm, then use an armbar. Watch the elbow injury and her grip.</div>':drill?'<div class="report">You hold '+opponentName()+'’s right arm. Follow the gold moves to pull her off balance, throw her and pin her.</div>':'<div class="report">You wear teal. '+(foe.weap['R arm']?''+opponentName()+' draws a '+foe.weap['R arm']:''+opponentName()+' is unarmed')+'. '+(lesson?'Follow the gold moves to disarm her.':styles[you.style].detail)+'</div>'
+ $('scroll').scrollTop=0
+ let end=out(you)||out(foe),m=foe.act
+ $('controls').hidden=!!end
+ $('newFight').hidden=!!(end&&arenaFight)
+ $('newFight').textContent=arenaFight?'Withdraw':'New duel'
+ $('scene').setAttribute('aria-label','You are below '+foe.name+' on the '+(arenaFight?'arena sand':'tavern floor')+'.')
+ $('ending').innerHTML=end&&arenaFight?finishPanel(end):end?'<h2>'+(out(you)?'Defeat':'Victory')+'</h2><p>'+(out(you)?'You are':''+opponentName()+' is')+' '+end+'.</p><button onclick="logbook()">Review fight</button><button class="on" onclick="rematch()">Rematch</button><button onclick="loadout(false)">Change build</button><button onclick="reset(true)">Replay opening</button><button onclick="reset(&quot;throws&quot;)">Practice a throw</button>':''
+ $('danger').innerHTML=end?'':'<div class="threat '+(!m?'light':'')+'">'+(m?.k==='plant'&&expert?(foe.wide>t?''+opponentName()+'’s spear is knocked aside. ':m.ready>t?''+opponentName()+' is bracing her spear. ':''+opponentName()+' has her spear braced. ')+ticks(m.at-t)+' until contact or release.':m?expert?''+opponentName()+' is about to <b>'+m.verb+'</b>. You have '+ticks(m.at-t)+'.':''+opponentName()+' shifts her weight, preparing to act.':''+opponentName()+' needs '+ticks(foe.next-t)+' to recover.')+'</div>'
+ $('view').hidden=!!end;if(end)return
+ $('view').textContent=expert?'Hide odds':'Show odds'
+ $('rec').className=group?'':'on';$('all').className=group&&group!=='Grapple'?'on':'';$('grapple').className=group==='Grapple'?'on':''
+ let all=moves(you,foe),cats=['Strike','Grapple','Footwork','Gear','Tavern'].filter(g=>all.some(m=>m.group==g))
+ $('filters').innerHTML=group?cats.map(g=>'<button class="'+(group==g?'on':'')+'" onclick="tab(this.textContent)">'+(arenaFight&&g==='Tavern'?'Arena':g)+'</button>').join(''):''
+ shown=group?all.filter(m=>m.group==group||group==='Grapple'&&m.k==='close').sort((a,b)=>Number(locks.includes(b.k))-Number(locks.includes(a.k))):picks(you,foe,true).slice(0,5)
+ $('guide').innerHTML=group==='Grapple'?gripTip():!turn&&lesson&&!drill&&!armLesson&&!legLesson&&!handLesson?'<button onclick="reset(&quot;throws&quot;)">Practice a throw</button>':''
+ let hint=trial&&!turn&&!group?all.find(m=>m.k===(trial==='rush'?'plant':'beat')):handLesson&&!turn&&!group?all.find(m=>m.k==='elbow'&&m.p==='R arm'&&m.q==='head'):lesson&&!group&&legLesson?all.find(m=>m.k===['single','kneebar'][turn]&&m.q==='R leg'):lesson&&!group&&armLesson?all.find(m=>m.k===['cradle','armbar'][turn]&&m.q==='R arm'):lesson&&!group&&drill?all.find(m=>m.k===['drag','hip','pin'][turn]):lesson&&!group&&!drill&&all.find(m=>m.k==['close','grab','bite'][turn]&&(!turn||m.q==['','R arm','R hand'][turn]))
+ if(hint)shown=[hint,...shown.filter(m=>m.k!=hint.k)].slice(0,6)
+ highlighted=hint
+ drawActions()
+}
+let highlighted=null
+function drawActions(){
+ const detailed=$('moveDetails').checked
+ $('actions').innerHTML=shown.map((m,i)=>{
+  const qualifier=m.k==='plant'?'% on contact':['rush','careful','back','close'].includes(m.k)?'% if uninterrupted':'% chance'
+  const odds=expert?m.chance+qualifier:m.chance===100?'Certain':m.chance>=70?'Likely':'Risky'
+  let timing=ticks(m.w)+(m.k==='plant'?' to set':' to act')
+  let effort=''
+  if(detailed){
+   if(m.k==='plant')timing+=' · Hold up to 42 ticks'
+   timing+=' · '+ticks(m.r)+' to recover'
+   const cost=effortText(m)
+   if(cost)effort='<div class="effort'+(m.power<=70?' weak':'')+'">'+cost+'</div>'
+  }
+  return '<button class="move '+(m===highlighted?'first':'')+'" onclick="choose('+i+')"><b>'+cap(phrase(you,m))+'.</b>'+'<div class="row"><em>'+odds+'</em><small>'+timing+'</small></div>'+effort+'</button>'
+ }).join('')
+}
+function pivotNow(){const m=moves(you,foe).find(x=>x.k==="pivot");if(m){shown=[m];choose(0)}}
+function tab(g){group=g==='Arena'?'Tavern':g;render()}
+function choose(i,aimed=false){
+ let m=shown[i]; if(!m||out(you)||out(foe))return
+ undoStack.push(snapshot())
+ if(aimed)lesson=false
+ if(legLesson?m.k!==['single','kneebar'][turn]:armLesson?m.k!==['cradle','armbar'][turn]:drill?m.k!==['drag','hip','pin'][turn]:m.k!=['close','grab','bite'][turn]||turn==1&&m.q!='R arm')lesson=false
+ turn++;last=historyLog.length;commit(you,m);advance();tab('');window.scrollTo(0,0)
+}
+function modal(title,html){$('heading').textContent=title;$('body').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
+function logbook(){modal('Fight log',historyLog.map(e=>'<small>Tick '+e.t+'</small>'+line(e)+'<hr>').join('')||'No blows exchanged yet.')}
+function restart(){if(arenaFight){leaveRing();return}loadout(!out(you)&&!out(foe))}
+function rematch(){reset(bloodLesson?'blood':trial||(handLesson?'hand':legLesson?'legs':armLesson?'arms':drill?'throws':!you.style))}
+function reset(g){undoStack.length=0;$('modal').close();resumeFight();last=0;start(g,arenaFight);tab('');window.scrollTo(0,0)}
+readCareer();showCamp()
+</script></html>
