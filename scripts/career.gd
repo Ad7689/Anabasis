@@ -3,19 +3,45 @@ extends RefCounted
 ## This file holds the arena rules and the save file. It draws nothing.
 
 const D = preload("res://scripts/data.gd")
+const Arms = preload("res://scripts/arms.gd")
+const Fencing = preload("res://scripts/fencing.gd")
+const DAYS := [1, 3]        ## Training days after a loss and after a win.
+const PRACTICE := 4         ## Lots of skill a new fighter shares out,
+const LOT := 10             ## what one is worth,
+const MOST := 30            ## and the most any skill starts with.
+## Skill of each opponent on the ladder with their own weapon.
+const RIVAL_SKILL := [10, 15, 20, 30, 35, 45, 55, 75]
+const RIVAL_GRAPPLING := [20, 10, 10, 25, 65, 20, 25, 35]
+## How each of them likes to fight. The rest are balanced.
+const MANNERS := {"Veska": "Press", "Sella": "Dirty", "Orra": "Grapple", "Isel": "Counter", "Nera": "Counter", "Sarna": "Counter"}
+const POINTS := 4            ## Points a new fighter spends on ratings.
+const POINT := 5             ## What one is worth.
 
 var path := "user://arena.json"
 var data = null            ## null until a fighter is chosen.
 var save_failed := false
 
 
-static func new_career(i: int) -> Dictionary:
-	var entrant: Array = D.ENTRANTS[i]
-	var weapon: String = entrant[2]
-	return {"i": i, "style": entrant[0], "frame": entrant[1], "weapon": weapon, "armor": 0, "shield": 0,
-		"coins": 20 if weapon != "" else 32, "wins": 0, "losses": 0,
+## A plain fighter with a sabre.
+static func new_career() -> Dictionary:
+	return create("Average", "sabre", [], {"sabre": 30, "grapple": 10})
+
+
+## A fighter made from parts. spent holds the points put on each of the eight ratings.
+static func create(frame: String, weapon: String, spent: Array, skill: Dictionary) -> Dictionary:
+	var c := {"frame": frame, "weapon": weapon, "armor": 0, "shield": 0, "coins": 32, "wins": 0, "losses": 0, "days": 2,
 		"owned": D.STOCK.map(func(s): return s[2] == 0 or (s[0] == "weapon" and s[1] == weapon)),
-		"body": D.PHYSIQUE[entrant[1]].duplicate(), "levels": D.LESSONS.map(func(_l): return 0), "record": []}
+		"body": D.PHYSIQUE[frame].duplicate(), "levels": D.LESSONS.map(func(_l): return 0), "record": [],
+		"seed": randi(), "make": {}, "pieces": [], "skill": {}}
+	for id in Fencing.SKILLS:
+		c.skill[id] = skill.get(id, 0)
+	for j in spent.size():
+		c.body[3 + j] = mini(95, c.body[3 + j] + spent[j] * POINT)
+	# A dearer weapon leaves less in the purse.
+	for s in D.STOCK:
+		if s[0] == "weapon" and s[1] == weapon and weapon != "":
+			c.coins = clampi(52 - s[2], 12, 40)
+	return c
 
 
 ## The next opponent. After eight wins, title challengers repeat and grow stronger.
@@ -27,27 +53,39 @@ static func rival(c: Dictionary) -> Dictionary:
 	var body: Array = D.PHYSIQUE[row[4]].duplicate()
 	for j in range(3, body.size()):
 		body[j] = clampi(body[j] + boost, 15, 95)
+	var level: int = mini(100, RIVAL_SKILL[n if n < 8 else 7] + defense * 3)
+	var trained := {row[2]: level, "grapple": mini(100, RIVAL_GRAPPLING[n if n < 8 else 4 + (n - 8) % 4] + defense * 3)}
 	return {"name": row[0], "title": row[1], "weapon": row[2], "frame": row[4], "prize": row[8] + defense * 8, "note": row[9],
-		"build": {"style": row[3], "body": body, "armor": 2 if defense else row[5], "shield": 1 if defense else row[6], "study": row[7],
-			"past": (2 if row[2] == "spear" else 4) if n >= 5 else 0}}
+		"build": {"body": body, "armor": 2 if defense else row[5], "shield": 1 if defense else row[6], "skill": trained,
+			"manner": MANNERS.get(row[0], "Balanced"), "make": Arms.OPPONENTS.get(row[0], {}).duplicate()}}
 
 
 static func match_for(c: Dictionary) -> Dictionary:
-	return {"enemy": rival(c), "style": c.style, "weapon": c.weapon, "build": {"body": c.body.duplicate(), "armor": c.armor, "shield": c.shield}}
+	return {"enemy": rival(c), "style": "", "weapon": c.weapon, "build": {"body": c.body.duplicate(), "armor": c.armor, "shield": c.shield,
+		"make": c.make.duplicate(), "skill": c.skill.duplicate()}}
 
 
-static func lesson_cost(c: Dictionary, j: int) -> int:
-	return 10 + c.levels[j] * 6
-
-
+## One day on a body rating.
 static func practice(c: Dictionary, j: int) -> bool:
-	var cost := lesson_cost(c, j)
 	var k: int = D.LESSONS[j][1]
-	if c.coins < cost or c.body[k] >= 95:
+	if c.days < 1 or c.body[k] >= 95:
 		return false
-	c.coins -= cost
+	c.days -= 1
 	c.body[k] = mini(95, c.body[k] + 6)
 	c.levels[j] += 1
+	return true
+
+
+## What a day adds to a skill. The better you are, the slower it goes.
+static func day_adds(now: int) -> int:
+	return mini(100 - now, 10 if now < 50 else 6 if now < 75 else 4)
+
+
+static func drill(c: Dictionary, id: String) -> bool:
+	if c.days < 1 or c.skill[id] >= 100:
+		return false
+	c.days -= 1
+	c.skill[id] += day_adds(c.skill[id])
 	return true
 
 
@@ -59,6 +97,30 @@ static func purchase(c: Dictionary, j: int) -> bool:
 		c.coins -= item[2]
 		c.owned[j] = true
 	c[item[0]] = item[1]
+	if item[0] == "weapon":
+		c.make = {}
+	return true
+
+
+## What the smith has on the rack now. It changes after every bout.
+static func rack(c: Dictionary) -> Array:
+	return Arms.rack(hash([c.seed, c.wins, c.losses, "smith"]))
+
+
+static func owns(c: Dictionary, piece: Dictionary) -> bool:
+	return c.pieces.any(func(x): return x.w == piece.w and x.make == piece.make)
+
+
+## Buys a piece if it is not owned yet, and takes it in hand.
+static func forge(c: Dictionary, piece: Dictionary) -> bool:
+	if not owns(c, piece):
+		var cost := Arms.price(piece.w, piece.make)
+		if c.coins < cost:
+			return false
+		c.coins -= cost
+		c.pieces.append({"w": piece.w, "make": piece.make.duplicate()})
+	c.weapon = piece.w
+	c.make = piece.make.duplicate()
 	return true
 
 
@@ -67,6 +129,9 @@ static func settle(c: Dictionary, enemy: Dictionary, won: bool, cause: String, d
 	c.coins += pay
 	c.record.push_front({"name": enemy.name, "won": won, "pay": pay, "cause": cause, "duration": duration, "weapon": c.weapon})
 	c["wins" if won else "losses"] += 1
+	c.days += DAYS[int(won)]
+	# A real fight teaches a little too.
+	c.skill[c.weapon] = mini(100, c.skill[c.weapon] + 2)
 	return pay
 
 
@@ -88,6 +153,35 @@ func load_saved() -> void:
 	var x = _whole_numbers(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	if _valid(x):
 		data = x
+		if not x.get("seed") is int:
+			x.seed = randi()
+		if not x.get("pieces") is Array:
+			x.pieces = []
+		x.pieces = x.pieces.filter(func(p): return p is Dictionary and p.get("w") in D.DIMENSIONS and _made(p.get("make")))
+		if not _made(x.get("make")):
+			x.make = {}
+		# Fighters saved before skills existed have practiced along the way.
+		if not x.get("skill") is Dictionary:
+			x.skill = {x.weapon: mini(70, 20 + x.wins * 7), "grapple": 40 if x.get("style") == "Wrestler" else 0}
+		for id in Fencing.SKILLS:
+			x.skill[id] = clampi(x.skill[id], 0, 100) if x.skill.get(id) is int else 0
+		if not x.get("days") is int or x.days < 0:
+			x.days = 3
+		# Classes, techniques and vows are gone. What was learned comes back as days.
+		for key in ["tech", "mastered", "vows"]:
+			if x.get(key) is Array:
+				x.days += 2 * (x[key].size() - int(key == "tech" and not x[key].is_empty()))
+		for key in ["i", "style", "past", "tech", "mastered", "vows"]:
+			x.erase(key)
+
+
+static func _made(x) -> bool:
+	if not x is Dictionary:
+		return false
+	for key in x:
+		if key not in ["metal", "length", "bulk", "balance"] or not x[key] is int or x[key] < 0 or x[key] >= (5 if key == "metal" else 3):
+			return false
+	return true
 
 
 ## JSON has no integers, so every number comes back as a float.
@@ -103,7 +197,7 @@ static func _whole_numbers(x):
 
 
 static func _valid(x) -> bool:
-	if not x is Dictionary or not x.has_all(["i", "style", "frame", "weapon", "armor", "shield", "coins", "wins", "losses", "owned", "body", "levels", "record"]):
+	if not x is Dictionary or not x.has_all(["frame", "weapon", "armor", "shield", "coins", "wins", "losses", "owned", "body", "levels", "record"]):
 		return false
 	for key in ["owned", "body", "levels", "record"]:
 		if not x[key] is Array:
@@ -111,5 +205,5 @@ static func _valid(x) -> bool:
 	for key in ["armor", "shield", "coins", "wins", "losses"]:
 		if not x[key] is int or x[key] < 0:
 			return false
-	return x.style in D.STYLES and x.weapon in D.WEAPONS and x.armor < D.SUITS.size() and x.body.size() == D.FIELDS.size() \
+	return x.frame in D.PHYSIQUE and x.weapon in D.WEAPONS and x.armor < D.SUITS.size() and x.body.size() == D.FIELDS.size() \
 		and x.owned.size() == D.STOCK.size() and x.levels.size() == D.LESSONS.size()

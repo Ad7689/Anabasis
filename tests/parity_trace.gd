@@ -92,6 +92,7 @@ func fight(label: String, setup: Callable, burn := 0) -> void:
 
 
 func _initialize() -> void:
+	Duel.vintage = true
 	var args := OS.get_cmdline_user_args()
 	if args and args[0].contains("/"):
 		shard = int(args[0].get_slice("/", 0))
@@ -120,7 +121,7 @@ func _initialize() -> void:
 	for i in 4:
 		for n in 13:
 			fight("career " + s[i] + " " + str(n), func():
-				var c := Career.new_career(i)
+				var c := Career.create(["Wiry", "Compact", "Powerful", "Average"][i], ["sabre", "dagger", "", "mace"][i], [], {})
 				c.wins = n
 				c.armor = n % 3
 				c.shield = (n >> 1) % 2
@@ -128,6 +129,10 @@ func _initialize() -> void:
 					c.body[j] = mini(95, c.body[j] + n * 2)
 				var bout := Career.match_for(c)
 				bout.seed = i * 100 + n
+				# The original career had classes and backgrounds. The game no longer does.
+				var row: Array = D.LADDER[n if n < 8 else 4 + (n - 8) % 4]
+				bout.style = s[i]
+				bout.enemy.build.merge({"style": row[3], "study": row[7], "past": (2 if row[2] == "spear" else 4) if n >= 5 else 0})
 				g.start("", bout))
 	if only < 0:
 		print("%d of %d fights match the original" % [played - failures, played])

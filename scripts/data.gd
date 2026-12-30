@@ -44,7 +44,7 @@ const PROFILES := {
 const BASE_FORCE := {"plant": 3.5, "elbow": 2.4, "jab": 1.0, "bite": 2.0, "cut": 3.0, "heavy": 5.0, "stool": 2.0, "kick": 2.0,
 	"blunt": 3.0, "smash": 5.0, "thrust": 3.0, "stab": 2.0, "double": 2.0}
 
-## A class changes training. Weapons supply attacks to whoever is holding them.
+## The original rules still know classes and backgrounds. Nothing offers them now. Weapons supply attacks to whoever is holding them.
 const STYLES := {
 	"Duelist": {"best": "sabre", "tag": "Timing and precision", "detail": "Steps start 25% faster. Aiming adds half the usual delay and accuracy penalty. Give yourself room to pick a target."},
 	"Wrestler": {"best": "dagger", "tag": "Throws and control", "detail": "Grips, throws and ground maneuvers start 20% faster and cost 25% less effort. Keep a hand free to catch a leg and follow with a kneebar."},
@@ -81,22 +81,16 @@ const SUITS := ["Padded coat", "Mail shirt", "Plate harness"]
 
 # ── Arena career ────────────────────────────────────────────────
 
-const ENTRANTS := [
-	["Duelist", "Wiry", "sabre", "Quick footwork and precise cuts."],
-	["Wrestler", "Compact", "dagger", "Efficient takedowns and locks."],
-	["Brawler", "Powerful", "", "Hard punches and two free hands."],
-	["Vanguard", "Average", "mace", "Staggering blows and a lasting guard."],
-]
 ## Name, epithet, weapon, class index, frame, armor, shield, specialist training, purse, scouting note.
 const LADDER := [
-	["Iva", "The Bell Ringer", "", 0, "Average", 0, 0, 0, 22, "She fights barehanded. Watch for a clinch."],
-	["Tavra", "The Hook", "hatchet", 0, "Compact", 0, 0, 0, 28, "Her hatchet can pull a weapon out of your hand."],
-	["Veska", "The Iron Bride", "sabre", 4, "Average", 0, 1, 0, 36, "She carries a shield. Watch her legs when she raises it."],
-	["Sella", "The Toll Collector", "dagger", 3, "Average", 0, 0, 4, 43, "Her knife is quickest when there is no room to swing."],
-	["Orra", "The Gravedigger", "dagger", 2, "Powerful", 1, 0, 5, 52, "She wears mail and knows how to keep you on the floor."],
-	["Isel", "The Last Witness", "sabre", 1, "Wiry", 1, 1, 1, 63, "Her sword hand is quick. A long swing gives her time to parry."],
-	["Nera", "The Reed", "spear", 1, "Wiry", 1, 0, 2, 76, "She guards the long approach with a spear."],
-	["Sarna", "Keeper of the Gate", "spear", 1, "Powerful", 2, 1, 2, 100, "The champion wears plate. Her hands and face are exposed."],
+	["Iva", "The Bell Ringer", "", 0, "Average", 0, 0, 0, 22, "They fight barehanded. Watch for a clinch."],
+	["Tavra", "The Hook", "hatchet", 0, "Compact", 0, 0, 0, 28, "Their hatchet can pull a weapon out of your hand."],
+	["Veska", "The Iron Bride", "sabre", 4, "Average", 0, 1, 0, 36, "They carry a shield. Watch their legs when they raise it."],
+	["Sella", "The Toll Collector", "dagger", 3, "Average", 0, 0, 4, 43, "Their knife is quickest when there is no room to swing."],
+	["Orra", "The Gravedigger", "dagger", 2, "Powerful", 1, 0, 5, 52, "They wear mail and know how to keep you on the floor."],
+	["Isel", "The Last Witness", "sabre", 1, "Wiry", 1, 1, 1, 63, "Their sword hand is quick. A long swing gives them time to parry."],
+	["Nera", "The Reed", "spear", 1, "Wiry", 1, 0, 2, 76, "They guard the long approach with a spear."],
+	["Sarna", "Keeper of the Gate", "spear", 1, "Powerful", 2, 1, 2, 100, "The champion wears plate. Their hands and face are exposed."],
 ]
 ## Slot, value, price, name, description. Saves refer to these by index, so only append.
 const STOCK := [

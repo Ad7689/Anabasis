@@ -26,6 +26,13 @@ var d := 1                    ## Distance, an index into D.RANGES.
 var you
 var foe
 var flank = null              ## The unfocused second opponent.
+## The original calls every opponent "her". Only the comparison with it still does.
+static var vintage := false
+var feet := {}                ## Floor tile of "you" and "foe", and the "way" from you to her. Only for the picture: no rule reads it.
+var side := Vector2.ZERO      ## The way the player chose to go around, while their move plays. Only for the picture.
+var squares := false          ## True in square_duel.gd, where the tiles are real.
+var posts := [Vector2(0, 1), Vector2(6, 1)]
+var dropped := []             ## Floor tile of each weapon in floor_items.
 var top_fighter = null
 var pinned_until := 0
 var floor_items := []
@@ -91,9 +98,9 @@ static func forge(w: String, x: Dictionary):
 	var l: float = [1.0, 0.85, 1.14][x.get("length", 0)]
 	var balance: float = [1.0, 0.88, 1.19][x.get("balance", 0)]
 	var metal: int = x.get("metal", 0)
-	var weight: float = l * [1.0, 0.84, 1.24][x.get("bulk", 0)] * [1.0, 0.97, 1.1][metal]
+	var weight: float = l * [1.0, 0.84, 1.24][x.get("bulk", 0)] * [1.0, 0.97, 1.1, 0.6, 0.5][metal]
 	return {"cm": D.jround(size[0] * l), "grams": D.jround(size[1] * weight), "inertia": weight * l * l * balance,
-		"impact": sqrt(weight * balance), "edge": [1.0, 0.88, 0.94][metal], "reach": l - 1}
+		"impact": sqrt(weight * balance), "edge": [1.0, 0.88, 0.94, 1.1, 0.75][metal], "reach": l - 1}
 
 
 ## Modes are "", "disarm", "throws", "arms", "legs", "hand", "blood", "rush" and "inside".
@@ -111,6 +118,8 @@ func start(new_mode := "", bout = null) -> void:
 	d = 1
 	floor_items = []
 	loose = []
+	dropped = []
+	feet = {"you": Vector2(2, 3), "foe": Vector2(4, 3), "way": Vector2.RIGHT}
 	ash = true
 	stool = true
 	entries_log = []
@@ -151,7 +160,7 @@ func start(new_mode := "", bout = null) -> void:
 			d = 0
 			foe.next = 58
 			var wound := injury(you, "R hand", 3.2, _strike("cut", "right thumb", "hatchet"))
-			_log("Orra", "Orra catches your sword hand with her hatchet.", wound)
+			_log("Orra", "Orra catches your sword hand with " + ("her" if vintage else "their") + " hatchet.", wound)
 		"legs":
 			you = new_fighter("You", "")
 			you.style = "Wrestler"
@@ -188,6 +197,9 @@ func start(new_mode := "", bout = null) -> void:
 				if m == null:
 					m = _find(options, "rush")
 				commit(foe, m if m != null else options[0])
+	var apart := _apart()
+	feet = {"you": Vector2(ceili((6 - apart) / 2.0), 3), "way": Vector2.RIGHT}
+	feet.foe = feet.you + Vector2(apart, 0)
 	advance()
 
 
@@ -242,13 +254,13 @@ func play(m: Dictionary, aimed := false) -> void:
 func snapshot() -> Dictionary:
 	return {"t": t, "d": d, "you": you.duplicate(true), "foe": foe.duplicate(true),
 		"flank": flank.duplicate(true) if flank != null else null,
-		"floor_items": floor_items.duplicate(), "loose": loose.duplicate(true), "ash": ash, "stool": stool, "seq": seq,
+		"floor_items": floor_items.duplicate(), "loose": loose.duplicate(true), "feet": feet.duplicate(), "dropped": dropped.duplicate(), "ash": ash, "stool": stool, "seq": seq,
 		"lesson": lesson, "turn": turn, "pinned_until": pinned_until,
 		"top": 0 if top_fighter == null else 1 if is_same(top_fighter, you) else 2, "log_size": entries_log.size()}
 
 
 func restore(s: Dictionary) -> void:
-	for key in ["t", "d", "you", "foe", "flank", "floor_items", "loose", "ash", "stool", "seq", "lesson", "turn", "pinned_until"]:
+	for key in ["t", "d", "you", "foe", "flank", "floor_items", "loose", "feet", "dropped", "ash", "stool", "seq", "lesson", "turn", "pinned_until"]:
 		set(key, s[key])
 	top_fighter = [null, you, foe][s.top]
 	entries_log.resize(s.log_size)
@@ -938,7 +950,7 @@ func _bind_moves(c: Dictionary, free: Array) -> void:
 		_add(c, "wrench", "Disarm", a.tie.p, b.tie.p, 22, 24, 19, 58, 96, "Gear")
 		_add(c, "press", "Press", a.tie.p, b.tie.p, 15, 14, 12, 76, 89, "Gear")
 		return
-	var advantage: bool = a.counter != null and a.counter.kind == "parry" and b.open > t
+	var advantage: bool = _parried(a, b)
 	for p in free:
 		if a.weap[p] == "" or D.REACH[a.weap[p]] < d:
 			continue
@@ -1135,6 +1147,7 @@ func _crossing() -> void:
 			if d >= 2:
 				d -= 1
 				a.post = false
+				_step(a)
 				_log(a.name, "You cross the gap." if is_same(a, you) else foe_name() + " crosses the gap.",
 					"The fighters are within sword reach." if d == 2 else "The distance closes.")
 
@@ -1144,6 +1157,7 @@ func _drop(a, p: String) -> String:
 	if w == "":
 		return ""
 	loose.append(a.gear.get(p))
+	dropped.append(_tile(a) + feet.way * (1 if is_same(a, you) else -1) + _across())
 	a.gear.erase(p)
 	floor_items.append(w)
 	a.weap[p] = ""
@@ -1216,6 +1230,7 @@ func resolve(a, b) -> void:
 			msg += " Exhausted fingers let go."
 	if expert and success and m.power <= 75:
 		msg += (" Limited leverage left only " if valid.support != "" else " The move lands at ") + str(m.power) + "%" + (" force." if valid.support != "" else ".")
+	_step(a, k if success else "")
 	_log(a.name, report(a, m.verb, success), msg)
 
 
@@ -1310,6 +1325,7 @@ func _landed(a, b, m: Dictionary) -> String:
 		"take":
 			var i := floor_items.find(q)
 			a.gear[p] = loose.pop_at(i)
+			dropped.remove_at(i)
 			floor_items.remove_at(i)
 			a.weap[p] = q
 		"drop":
@@ -1453,6 +1469,16 @@ func _joint_injury(a, b, m: Dictionary) -> String:
 
 
 # Defense and binds.
+
+## True just after a turned b's blow aside.
+func _parried(a, b) -> bool:
+	return a.counter != null and a.counter.kind == "parry" and b.open > t
+
+
+## When b can next answer, for someone who wants to use a lost balance.
+func opening(b) -> int:
+	return b.open
+
 
 func _countered(_a, b, m: Dictionary) -> bool:
 	var c = b.counter
@@ -2018,7 +2044,7 @@ func _tick_fighter(a, dt: int) -> void:
 			a.load[p] = minf(100, a.load[p] + dt * 0.13 * blood_cost(a) * (1 - stat(a, D.GRIP) * 0.008))
 			if a.load[p] >= 96:
 				a.hold = null
-				_log(a.name, "You lose your grip." if is_same(a, you) else foe_name() + " loses her grip.", "The strain is too much.")
+				_log(a.name, "You lose your grip." if is_same(a, you) else foe_name() + " loses " + ("her" if vintage else "their") + " grip.", "The strain is too much.")
 		elif a.act == null or (a.act.p != p and not (a.act.k == "double" and p in ARMS)):
 			a.load[p] = maxf(0, a.load[p] - dt * 0.18)
 
@@ -2061,10 +2087,10 @@ func _bleed_report(a, old: float) -> void:
 	for mark in [35, 45, 65, 85]:
 		if old > mark and a.blood <= mark:
 			var line: String = {
-				85: "Your heart pounds in your ears. Your hands are slick with sweat." if mine else "The colour drains from " + who + "’s face. Sweat shines on her upper lip.",
-				65: "Your breath comes in short gulps. Even lifting your arms takes effort." if mine else who + " draws a ragged breath. Her shoulders tremble with the effort.",
-				45: "The edges of the room turn black. You can barely hear the fight over your pulse." if mine else who + "’s eyes lose focus. Her lips move, but no sound comes out.",
-				35: "The boards rush up. Everything goes black." if mine else who + " goes limp. Her cheek strikes the floorboards.",
+				85: "Your heart pounds in your ears. Your hands are slick with sweat." if mine else "The colour drains from " + who + "’s face. Sweat shines on " + ("her" if vintage else "their") + " upper lip.",
+				65: "Your breath comes in short gulps. Even lifting your arms takes effort." if mine else who + " draws a ragged breath. " + ("Her" if vintage else "Their") + " shoulders tremble with the effort.",
+				45: "The edges of the room turn black. You can barely hear the fight over your pulse." if mine else who + "’s eyes lose focus. " + ("Her" if vintage else "Their") + " lips move, but no sound comes out.",
+				35: "The boards rush up. Everything goes black." if mine else who + " goes limp. " + ("Her" if vintage else "Their") + " cheek strikes the floorboards.",
 			}[mark]
 			if mark != 35:
 				line += " Fatigue cost ×%.2f." % blood_cost(a)
@@ -2085,23 +2111,67 @@ func _bleed_report(a, old: float) -> void:
 		a.last_loss = a.blood
 
 
-## Where the pair stands on the 200 by 108 floor.
-func floor_layout() -> Dictionary:
-	var gap: int = 8 if top_fighter != null else [9, 17, 25, 34][d]
-	return {"gap": gap, "cx": 53 if you.post or foe.post else 100, "cy": 92 - gap - 16 if you.post else 16 + gap + 16 if foe.post else 54}
+## Close enough to take hold of her.
+func touching() -> bool:
+	return d == 0
+
+
+## Tiles between the fighters. Each range band is one more.
+func _apart() -> int:
+	return 0 if top_fighter != null else d + 1
+
+
+func _tile(a) -> Vector2:
+	return feet.you if is_same(a, you) else feet.foe if is_same(a, foe) else feet.you + _across()
+
+
+## One tile to the side of the line between the fighters.
+func _across() -> Vector2:
+	return Vector2(absf(feet.way.y), absf(feet.way.x))
+
+
+## Moves the fighter who acted so the picture matches the range. k is the action
+## when it worked. feet.way points from you to her, and going around turns it.
+func _step(a, k := "") -> void:
+	var mine := is_same(a, you)
+	var apart := _apart()
+	if you.post or foe.post:
+		# The posts stand at either end of the second row, one behind whoever is driven back.
+		var x := -1 if feet.way.x < 0 else 1
+		feet.way = Vector2(x, 0)
+		var back: int = 3 - 2 * x if you.post else 3 + 2 * x
+		feet.you = Vector2(back if you.post else back - x * apart, 1)
+		feet.foe = feet.you + feet.way * apart
+		return
+	var asked: bool = mine and side != Vector2.ZERO and side.dot(feet.way) == 0
+	if top_fighter == null and (k in ["evade", "duck"] or (asked and k in ["careful", "ash", "beat", "kick", "stool"])):
+		# Going around ends a quarter turn away, on the side asked for or the one with more room.
+		var still: Vector2 = feet.foe if mine else feet.you
+		var to: Vector2 = side if asked else _across() * (-1 if still.dot(_across()) > 3 else 1)
+		feet.way = -to if mine else to
+	if mine != (k == "stool" and apart > absf((feet.foe - feet.you).dot(feet.way))):
+		feet.you = feet.foe - feet.way * apart
+	else:
+		feet.foe = feet.you + feet.way * apart
+	# At the edge of the floor the other fighter gives or takes the ground.
+	var low: Vector2 = feet.you.min(feet.foe)
+	var high: Vector2 = feet.you.max(feet.foe)
+	var shift := (Vector2(-2, 1) - low).max(Vector2.ZERO) - (high - Vector2(8, 5)).max(Vector2.ZERO)
+	# Nobody stands inside a post.
+	if low.y + shift.y == 1 and (low.x + shift.x in [0.0, 6.0] or high.x + shift.x in [0.0, 6.0]):
+		shift += Vector2(0, 1) if feet.way.y == 0 else Vector2(1, 0)
+	feet.you += shift
+	feet.foe += shift
 
 
 func _mark_floor(a, volume: float) -> void:
 	if volume <= 0:
 		return
-	var at := floor_layout()
-	var dir := 1 if is_same(a, you) else -1
-	var x: int = at.cx + dir * 9
-	var y: int = at.cy + dir * at.gap
-	if a.marks and a.marks[-1].x == x and a.marks[-1].y == y:
+	var at := _tile(a)
+	if a.marks and a.marks[-1].x == at.x and a.marks[-1].y == at.y:
 		a.marks[-1].size += volume
 	else:
-		a.marks.append({"x": x, "y": y, "size": volume})
+		a.marks.append({"x": at.x, "y": at.y, "size": volume})
 
 
 # ── The second opponent ─────────────────────────────────────────
@@ -2133,6 +2203,7 @@ func _face_side(forced: bool) -> void:
 		you.turned = t + 45
 		flank = leaving
 		flank.next = maxi(t + 58, leaving.next)
+	feet.foe = feet.you + Vector2(_apart(), 0)
 
 
 func side_attack() -> void:
@@ -2210,7 +2281,7 @@ func phrase(a, m: Dictionary) -> String:
 	var q: String = m.q
 	var mine := is_same(a, you)
 	var side: String = D.full(p).get_slice(" ", 0)
-	var own := "your" if mine else "her"
+	var own := "your" if mine else "her" if vintage else "their"
 	var them := foe_name() if mine else "you"
 	var their := foe_name() + "’s" if mine else "your"
 	var target: String = their + " " + (m.site if m.site != "" else D.region_name(q))
@@ -2234,7 +2305,7 @@ func phrase(a, m: Dictionary) -> String:
 		"kick": return "kick " + target + " with " + own + " " + side + " foot"
 		"bite": return "bite " + target
 		# Wrestling
-		"single": return "catch " + their + " " + D.full(q) + " and take " + ("her" if mine else "you") + " down"
+		"single": return "catch " + their + " " + D.full(q) + " and take " + (("her" if vintage else "them") if mine else "you") + " down"
 		"tackle": return "tackle " + them + " and follow through to the floor"
 		"trip": return "hook " + their + " leg for an outside trip"
 		"drag": return "pull " + them + " off balance by the arm"
@@ -2337,9 +2408,9 @@ func condition(a, skip_grip := false) -> String:
 		if broken(a, p):
 			unusable.append(D.full(p))
 	if unusable:
-		flags.append(("You cannot use your " if mine else who + " cannot use her ") + " or ".join(unusable) + ".")
+		flags.append(("You cannot use your " if mine else who + " cannot use " + ("her " if vintage else "their ")) + " or ".join(unusable) + ".")
 	if a.hold != null and not skip_grip:
-		flags.append(("You hold " + who + "’s " if mine else who + " holds your ") + D.full(a.hold.q) + " with " + ("your " if mine else "her ")
+		flags.append(("You hold " + who + "’s " if mine else who + " holds your ") + D.full(a.hold.q) + " with " + ("your " if mine else "her " if vintage else "their ")
 			+ D.full(D.hand(a.hold.p)) + (" and a second grip." if a.hold.extra != "" else "."))
 	var states := []
 	if a.blind > t:
@@ -2405,5 +2476,5 @@ func grip_tip() -> String:
 	if d == 1:
 		return "Tackle now, or rush into a clinch and grab an arm to set up a throw."
 	if you.hold != null:
-		return "Pull " + who + " off balance or step to her flank to improve your throws."
+		return "Pull " + who + " off balance or step to their flank to improve your throws."
 	return "Catch a leg for a takedown and leg lock, or grab an arm for a lock or throw."

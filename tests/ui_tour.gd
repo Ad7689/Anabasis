@@ -1,7 +1,7 @@
 extends SceneTree
 ## Drives the real interface through its buttons and fails on any script error it can see.
 ## Needs a display for pictures: godot --path . -s tests/ui_tour.gd -- <folder>
-## Headless it still presses everything. It uses its own save file.
+## Headless it still presses everything. It uses its own save files.
 
 var main
 var folder := ""
@@ -39,7 +39,7 @@ func label_of(b: Button) -> String:
 
 
 func press(words: String) -> bool:
-	for b in buttons(main._overlay if main._overlay.visible else main._content):
+	for b in buttons(main._overlay if main._overlay.visible else main):
 		if label_of(b).contains(words):
 			check(not b.disabled, "enabled: " + words)
 			presses += 1
@@ -53,22 +53,54 @@ func press(words: String) -> bool:
 	return false
 
 
+## Opens the bout menu and presses one of its buttons.
+func from_menu(words: String) -> void:
+	await press("Menu")
+	await press(words)
+
+
 func settle() -> void:
 	for i in 3:
 		await process_frame
 
 
-func shot(title: String) -> void:
+func key(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	root.push_input(e)
+	presses += 1
 	await settle()
-	var wide: float = main._content.get_combined_minimum_size().x
-	check(wide <= main._content.size.x + 1, "%s fits the width (%d > %d)" % [title, wide, main._content.size.x])
+
+
+func shot(title: String, one_page := false) -> void:
+	await settle()
+	var need: Vector2 = main._content.get_combined_minimum_size()
+	check(need.x <= main._content.size.x + 1, "%s fits the width (%d > %d)" % [title, need.x, main._content.size.x])
+	if one_page:
+		check(not main._scroll.get_v_scroll_bar().visible, title + " fits on one page (%d)" % need.y)
+	for b in buttons(main._overlay if main._overlay.visible else main):
+		if b.text != "" and not b is OptionButton:
+			var room: float = b.size.x - b.get_theme_stylebox("normal").get_minimum_size().x
+			for word in b.text.split(" "):
+				var wide: float = b.get_theme_font("font").get_string_size(word, 0, -1, b.get_theme_font_size("font_size")).x
+				check(wide <= room + 1, "%s cuts off %s" % [title, word])
+	if main._bout.visible:
+		check(main._bout._stage.size.y >= 300, "%s leaves room for the ring (%d)" % [title, main._bout._stage.size.y])
+		if main._bout._group == "":
+			check(main._bout.find_children("*", "ScrollContainer", true, false).all(func(c): return not c.is_visible_in_tree()), title + " shows every suggestion without scrolling")
+		var tall: float = main._bout.get_child(0).get_child(1).size.y
+		check(tall >= main._bout.size.y - 1, "%s gives the log the whole right side (%d)" % [title, tall])
+		var ring: Vector2 = main._bout._scene.size
+		check(ring.x >= main._bout._stage.size.x - 1 and ring.y >= main._bout._stage.size.y - 1, "%s fills its corner with the ring (%s)" % [title, ring])
 	if folder != "":
 		await RenderingServer.frame_post_draw
 		if main._bout.visible:
 			var picture: Image = main._bout._scene.texture.get_image()
 			var colors := {}
-			for i in 200:
-				colors[picture.get_pixel(i, i * 107 / 199)] = true
+			for y in range(0, picture.get_height(), 2):
+				for x in range(0, picture.get_width(), 2):
+					colors[picture.get_pixel(x, y)] = true
 			check(colors.size() > 20, title + " shows the fight scene")
 		root.get_texture().get_image().save_png(folder.path_join(title + ".png"))
 
@@ -80,89 +112,259 @@ func _initialize() -> void:
 	tour()
 
 
+func remove_saves() -> void:
+	for path in [main.career.path, "user://ui_tour_lab.json", "user://ui_tour_style.cfg"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## A career bout on squares, by keys alone.
+func squares() -> void:
+	main.set_squares(true)
+	main.show_camp()
+	await settle()
+	await shot("30_arena_squares", true)
+	main.start_career_bout()
+	await settle()
+	var g = main.duel
+	var b = main._bout
+	check(g.squares and b.g == g, "the arena uses squares")
+	await shot("31_squares", true)
+	var fresh := var_to_str(g.snapshot())
+	g.feet.you = Vector2(-2, 3)
+	b.render()
+	var tick: int = g.t
+	await key(KEY_LEFT)
+	check(g.t == tick and g.feet.you == Vector2(-2, 3), "walking into the wall costs nothing")
+	# Hold her still, so only the player's own steps show.
+	for x in [[KEY_RIGHT, Vector2(1, 0)], [KEY_UP, Vector2(0, -1)], [KEY_C, Vector2(1, 1)], [KEY_Q, Vector2(-1, -1)], [KEY_KP_1, Vector2(-1, 1)]]:
+		g.foe.act = null
+		g.foe.next = g.t + 500
+		var from: Vector2 = g.feet.you
+		await key(x[0])
+		check(g.feet.you == from + x[1], "%s steps one square" % OS.get_keycode_string(x[0]))
+	g.feet = {"you": Vector2(4, 3), "foe": Vector2(5, 4), "way": Vector2(1, 1)}
+	b.render()
+	await shot("32_squares_slant", true)
+	# They are about to step away, and the cards say so.
+	g.commit(g.foe, g.moves(g.foe, g.you).filter(func(m): return m.has("to") and m.k == "back")[0])
+	b.render()
+	await shot("32_squares_leaving", true)
+	g.foe.act = null
+	b.render()
+	g.foe.next = g.t + 500
+	tick = g.t
+	await key(KEY_C)
+	check(g.t == tick and b._group == "Strike", "walking into her opens the blows and costs nothing")
+	await shot("33_squares_aim", true)
+	b._tab("")
+	await key(KEY_G)
+	check(b._group != "", "G opens every move")
+	for x in b._open_groups(g.moves(g.you, g.foe)):
+		b._tab(x)
+		await shot("34_squares_" + (x if x else "Suggested"), true)
+	b._tab("")
+	await settle()
+	for x in [["Style", 1], ["Goal", 2]]:
+		var pick: OptionButton = b.find_child(x[0], true, false)
+		pick.select(x[1])
+		pick.item_selected.emit(x[1])
+		await settle()
+	check(b._order.style == "Press" and b._order.goal == "arm" and main.advice().goal == "arm", "the style and goal are kept")
+	check(b._why.has(b._shown[0].id) or b._shown[0].k == "rest", "the plan leads the suggestions")
+	await shot("34_squares_directed", true)
+	for i in 14:
+		if not g.finished():
+			await key(KEY_1)
+			await shot("35_squares_%02d" % i, true)
+	while not b._undo.is_empty():
+		await key(KEY_BACKSPACE)
+	check(g.feet.foe == Vector2(5, 3) and fresh.contains("facing"), "going back returns her to her square")
+	main.withdraw()
+	main.set_squares(false)
+	await settle()
+
+
 func tour() -> void:
-	root.size = Vector2i(490, 900)
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1280, 800)
 	main = load("res://scenes/main.tscn").instantiate()
 	main.career.path = "user://ui_tour.json"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.career.path))
+	remove_saves()
 	root.add_child(main)
-	await shot("01_roster")
-	await press("Duelist")
-	await shot("02_arena")
+	await settle()
+	main._setup.lab_path = "user://ui_tour_lab.json"
+	main.prefs_path = "user://ui_tour_style.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.prefs_path))
+	main.set_squares(false)
+	await shot("01_roster", true)
+	if folder != "":
+		# A picture that was let go too early draws as a solid white block.
+		var banner: Image = main._content.find_children("*", "TextureRect", true, false)[0].texture.get_image()
+		var white := 0
+		for y in banner.get_height():
+			for x in banner.get_width():
+				white += int(banner.get_pixel(x, y) == Color.WHITE)
+		check(white < 200, "the banner is painted (%d white)" % white)
+	await press("Enter the arena"); await shot("02_arena", true)
 	await press("Shop"); await shot("03_shop")
 	await press("12 silver")
 	check(main.career.data.weapon == "dagger", "bought a dagger")
-	await press("Equip")
-	check(main.career.data.weapon == "", "the first owned item is bare hands")
 	main._camp.Career.purchase(main.career.data, 3)
-	await press("Train"); await shot("04_train")
-	await press("Arena"); await press("Fight Iva"); await shot("05_bout")
+	await press("Body"); await shot("04_train"); await press("Skills"); await shot("04_skills", true)
+	await press("Arena"); await press("Fight Iva"); await shot("05_bout", true)
 
 	var g = main.duel
-	await press("All moves"); await shot("06_all_moves")
-	for x in ["Footwork", "Gear", "Tavern", "Grapple"]:
-		if x == "Grapple" or g.moves(g.you, g.foe).any(func(m): return m.group == x):
-			await press("Arena" if x == "Tavern" else x)
-	await press("Hide odds"); await shot("07_hidden_odds"); await press("Show odds"); await press("Move details"); await press("Move details")
-	await press("You ›"); await press("Head"); await shot("08_inspect"); await press("Close")
-	await press("Rules"); await shot("09_rules"); await press("Close")
-	await press("Openings")
-	var before := var_to_str(g.snapshot())
-	main._bout._choose(main._bout._shown[0])
+	var b = main._bout
+	check(b._shown.size() == 4, "full control shows the moves")
+	for x in b._open_groups(g.moves(g.you, g.foe)):
+		b._tab(x)
+		await shot("06_tab_" + (x if x else "Suggested"), true)
+	b._tab("")
 	await settle()
-	check(var_to_str(g.snapshot()) != before, "a move changes the bout")
-	await press("Go back")
-	check(var_to_str(g.snapshot()) == before, "Go back restores the bout")
-	await press("Withdraw"); await shot("10_withdraw"); await press("Stay")
+	var started := var_to_str(g.snapshot())
+	await key(KEY_E)
+	check(b._group == "Strike", "E opens the next tab")
+	await key(KEY_Q)
+	g.you.load["L arm"] = 95.0
+	check(b._grip_warning({"k": "cradle", "p": "L arm", "use": 9}).contains("too tired"), "an exhausted hand gets a warning")
+	g.you.load["L arm"] = 0.0
+	check(b._grip_warning({"k": "cradle", "p": "L arm", "use": 9}) == "", "a fresh hand does not")
+	check(b.find_children("Icon*", "", true, false).size() == 2, "both bodies are shown")
+	check(b.find_child("TiredYou", true, false).text == "%d%%" % roundi(g.you.fat), "fatigue is a number beside the body")
+	await from_menu("Exact numbers"); await press("Resume"); await shot("07_hidden_odds", true); await from_menu("Exact numbers"); await press("Resume")
+	await from_menu("Inspect"); await press("Head"); await shot("08_inspect")
+	await key(KEY_1)
+	check(var_to_str(g.snapshot()) == started, "number keys do nothing behind a window")
+	await key(KEY_ESCAPE)
+	check(not main._overlay.visible, "Escape closes a window")
+	await from_menu("Rules"); await shot("09_rules"); await press("Close")
+	b._preview(b._shown[0]); await shot("10_preview", true)
+	await key(KEY_1)
+	check(var_to_str(g.snapshot()) != started, "1 plays the first move")
+	await key(KEY_BACKSPACE)
+	check(var_to_str(g.snapshot()) == started, "Backspace restores the bout")
+	await key(KEY_ESCAPE); await shot("11_menu"); await press("Withdraw"); await shot("11_withdraw"); await press("Stay")
 	var slowest := 0
 	while not g.finished():
 		var clock := Time.get_ticks_msec()
-		main._bout._choose(main._bout._shown[0])
+		b._pick(0)
 		slowest = maxi(slowest, Time.get_ticks_msec() - clock)
-		await process_frame
-		if g.t > 200 and g.t < 400:
-			await shot("11_midfight")
+		await settle()
+		check(not main._scroll.get_v_scroll_bar().visible, "the bout stays on one page at tick %d" % g.t)
+		if g.t > 200 and g.t < 500:
+			await shot("12_midfight", true)
 	print("Slowest turn %d ms" % slowest)
-	await shot("12_ending")
-	await press("Review fight"); await shot("13_log"); await press("Close")
+	await shot("13_ending", true)
+	await key(KEY_L); await shot("14_log"); await press("Close")
 	var coins: int = main.career.data.coins
-	await press("Collect"); await shot("14_paid")
+	await press("Collect"); await shot("15_paid")
 	check(main.career.data.coins > coins and main.bout == null, "the purse is paid once")
-	await press("Record"); await shot("15_record")
+	await press("Record"); await shot("16_record")
 
-	await press("Practice and sandbox"); await shot("16_setup")
-	await press("Vanguard"); await press("Mace"); await press("Your build"); await shot("17_build")
-	await press("Powerful"); await press("Matchup laboratory"); await press("Save pair"); await press("Swap sides"); await press("Load pair")
+	await press("Practice"); await shot("17_setup", true)
+	await press("Expert"); await press("Mace"); await press("Weapon and ratings"); await shot("18_build")
+	await press("Powerful"); await press("Save"); await press("Swap sides"); await press("Load")
 	check(main._setup.specs[0].body[1] == 108, "a saved pair is restored")
 	await press("Simulate duels")
 	while main._setup._busy:
 		await process_frame
 	check(main._setup._results.contains("Mean duration"), "the laboratory reports")
-	main._setup.crowd = true
-	await press("Fight as a vanguard"); await shot("18_two_opponents")
+	await press("See every duel"); await shot("19_laboratory"); await press("Close")
+	await press("Mara joins"); await press("Fight"); await shot("20_two_opponents", true)
 	check(g.flank != null and main.career.data.record.size() == 1, "Mara joins, and the career is untouched")
-	await press("New duel"); await press("Resume the fight"); await press("New duel")
-	for x in [["Hold the spear", "rush"], ["Face the spear", "inside"], ["leg lock", "legs"], ["armbar", "arms"], ["bleeding", "blood"], ["ruined", "hand"], ["disarm", "disarm"], ["Practice a throw", "throws"]]:
+	await from_menu("New duel"); await press("Resume the fight"); await from_menu("New duel")
+	for x in main._setup.DRILLS:
 		await press(x[0])
 		check(g.mode == x[1], "drill " + x[1])
-		await shot("20_drill_" + x[1])
+		await shot("21_drill_" + x[1], true)
 		for i in g.lesson_steps().size():
-			check(main._bout._hint != null, "gold move in " + x[1])
-			main._bout._choose(main._bout._shown[0])
+			check(b._hint != null, "gold move in " + x[1])
+			b._pick(0)
 			await settle()
 		if x[1] == "hand":
-			await press("Aim"); await press("Head"); await press("Nose"); await shot("21_aim"); await press("nose"); check(g.turn == 1, "an aimed strike commits")
+			b._tab("Strike"); await settle(); await press("Head"); await press("Nose"); await shot("22_aim", true); await key(KEY_1)
+			check(g.turn == 1 and g.entries_log.any(func(e): return e.move.contains("nose")), "an aimed strike commits")
 		if g.finished():
 			await press("Change build")
 		else:
-			await press("New duel")
-	root.size = Vector2i(1280, 800); await shot("22_wide")
-	root.size = Vector2i(360, 640); await shot("23_narrow")
+			await from_menu("New duel")
+	await press("Resume the fight")
+	for size in [Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(2560, 1440), Vector2i(1366, 768), Vector2i(960, 600)]:
+		root.size = size
+		await shot("23_size_%d" % size.x, true)
+	root.size = Vector2i(1280, 800)
+	await squares()
 	var again = load("res://scripts/career.gd").new()
 	again.path = main.career.path
 	again.load_saved()
 	check(again.data != null and var_to_str(again.data) == var_to_str(main.career.data), "the career is on disk")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.career.path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://lab.json"))
+	main.show_camp()
+	await settle()
+	await press("Start over"); await shot("40_start_over"); await press("Stay")
+	check(main.career.data != null, "staying keeps the fighter")
+	await press("Start over"); await press("Start over")
+	check(main.career.data == null, "starting over clears the career")
+	await shot("42_create", true)
+	await press("Wiry"); await press("Hatchet")
+	for i in 4:
+		await press("+")
+	check(buttons(main).filter(func(b): return b.text == "+").all(func(b): return b.disabled), "the points run out")
+	await press("Enter the arena")
+	check(main.career.data.skill.hatchet == 30 and main.career.data.weapon == "hatchet" and main.career.data.frame == "Wiry" and main.career.data.body[3] == 63, "the fighter made is the fighter who enters")
+	main.show_camp()
+	await press("Skills"); await shot("44_skills", true)
+	await press("Train a day"); await shot("44_skills_trained", true)
+	check(main.career.data.skill.hatchet == 40 and main.career.data.days == 1, "a day trains the weapon")
+	for id in main._camp.Fencing.SKILLS:
+		main._camp._seen = id
+		main.career.data.skill[id] = 45
+		main._camp.open(5)
+		await settle()
+		await shot("44_skill_" + (id if id else "hands"), true)
+	await press("Body"); await press("Train a day"); await shot("44_body", true)
+	check(main.career.data.days == 0, "or the body")
+	main.career.data.wins = 1
+	main.set_squares(true)
+	main.career.data.coins = 300
+	await press("Smith"); await shot("46_smith", true)
+	var piece: Dictionary = main.career.rack(main.career.data)[1]
+	await press(str(main._camp.Arms.price(piece.w, piece.make)) + " silver")
+	check(main.career.data.pieces.size() == 1 and main.career.data.make == main.career.data.pieces[0].make, "bought from the smith")
+	for win in 6:
+		main.career.data.wins = win
+		for each in main.career.rack(main.career.data):
+			main.career.data.coins = 300
+			main.career.forge(main.career.data, each)
+		main.career.data.wins = win + 1
+		main._camp.open(4)
+		await settle()
+		await shot("47_smith_bought", true)
+	main.career.data.wins = 1
+	main.career.data.coins = 300
+	await press("Shop"); await shot("48_shop_squares", true)
+	await press("Arena"); await shot("49_arena_squares", true)
+	main.career.data.wins = 7
+	main.show_camp()
+	await press("Fight Sarna")
+	main._bout._inspect(main.duel.foe); await shot("50_inspect_armor"); await press("Close")
+	for i in 14:
+		if main.duel == null or main.duel.finished():
+			break
+		main._bout._pick(0)
+		await settle()
+	await shot("51_against_plate")
+	main.withdraw()
+	main.career.data.wins = 1
+	main.show_camp()
+	await settle()
+	await press("Fight Tavra")
+	await from_menu("Trained attacks"); await shot("45_bout_techniques"); await press("Close")
+	main.withdraw(); main.set_squares(false)
+	await settle()
+	await press("Start over"); await press("Start over")
+	await press("Enter the arena")
+	check(main.career.data.wins == 0 and main.career.data.skill.sabre == 30, "a new fighter starts at bout 1")
+	await shot("41_new_fighter", true)
+	remove_saves()
 	print("Interface tour finished: %d presses, %d failures" % [presses, failures])
 	quit(1 if failures else 0)

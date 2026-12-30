@@ -20,27 +20,6 @@ class Pen extends Node2D:
 			var dx := int(floor(sqrt(r * r - j * j) + 0.5))
 			box(x - dx, y + j, 2 * dx + 1, 1, color)
 
-	## Drawing only queues a texture, so it has to outlive this call.
-	static var _glows := {}
-
-	func glow(x: float, y: float, from: float, to: float, inner: String, outer: String, area: Rect2) -> void:
-		var center := (Vector2(x, y) - area.position) / area.size
-		var key := [center, from, to, inner, outer, area.size]
-		if not _glows.has(key):
-			var g := Gradient.new()
-			g.set_color(0, Color(inner))
-			g.set_color(1, Color(outer))
-			g.set_offset(0, from / to)
-			var image := GradientTexture2D.new()
-			image.gradient = g
-			image.width = int(area.size.x)
-			image.height = int(area.size.y)
-			image.fill = GradientTexture2D.FILL_RADIAL
-			image.fill_from = center
-			image.fill_to = center + Vector2(to / area.size.x, 0)
-			_glows[key] = image
-		draw_texture(_glows[key], area.position)
-
 	func push() -> void:
 		_stack.append(_at)
 
@@ -52,6 +31,11 @@ class Pen extends Node2D:
 		_at = _at.translated_local(Vector2(x, y))
 		draw_set_transform_matrix(_at)
 
+	## Mirrors left and right.
+	func flip() -> void:
+		_at = _at.scaled_local(Vector2(-1, 1))
+		draw_set_transform_matrix(_at)
+
 	func turn(angle: float) -> void:
 		_at = _at.rotated_local(angle)
 		draw_set_transform_matrix(_at)
@@ -59,14 +43,19 @@ class Pen extends Node2D:
 
 var _view := SubViewport.new()
 var _pen := Pen.new()
+var _back: Pen = null       ## Scenery that is only drawn when it changes.
 
 
-## A fixed scale keeps icons small. Zero fills the available width.
-func _init(w: int, h: int, paint: Callable, fixed_scale := 0.0) -> void:
+## The picture is shown at a fixed scale.
+func _init(w: int, h: int, paint: Callable, fixed_scale: float, scenery := Callable()) -> void:
 	_view.size = Vector2i(w, h)
 	_view.transparent_bg = true
 	_view.disable_3d = true
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if scenery.is_valid():
+		_back = Pen.new()
+		_back.paint = scenery
+		_view.add_child(_back)
 	_pen.paint = paint
 	_view.add_child(_pen)
 	add_child(_view)
@@ -75,14 +64,23 @@ func _init(w: int, h: int, paint: Callable, fixed_scale := 0.0) -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if fixed_scale:
-		custom_minimum_size = Vector2(w, h) * fixed_scale
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	else:
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		resized.connect(func(): custom_minimum_size.y = roundf(size.x * h / w))
+	custom_minimum_size = Vector2(w, h) * fixed_scale
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+## Fills the available width at this height and crops what does not fit.
+func as_banner(height: float) -> TextureRect:
+	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	custom_minimum_size = Vector2(0, height)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return self
 
 
 func refresh() -> void:
 	_pen.queue_redraw()
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func refresh_scenery() -> void:
+	_back.queue_redraw()
+	refresh()
