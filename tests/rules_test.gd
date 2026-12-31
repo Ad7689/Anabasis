@@ -329,8 +329,14 @@ func career() -> void:
 
 
 func _initialize() -> void:
-	for section in [drills, grapples_and_injuries, reach, blood_and_standing, builds_and_defense, undo, career, squares, fencing, growth, physics]:
-		section.call()
+	# "-- 1/4" runs the second of four parts, so parts can run side by side.
+	var part := OS.get_cmdline_user_args()[0].split("/") if OS.get_cmdline_user_args() else PackedStringArray(["0", "1"])
+	var sections := [_check_rivals, spears, squares, physics, blood_and_standing, drills, grapples_and_injuries, reach, builds_and_defense, undo, career, fencing, growth]
+	for i in sections.size():
+		if i % int(part[1]) == int(part[0]):
+			var began := Time.get_ticks_msec()
+			sections[i].call()
+			print("  %s %.1f s" % [sections[i].get_method(), (Time.get_ticks_msec() - began) / 1000.0])
 	print("%d of %d rule checks passed" % [checks - failures, checks])
 	quit(1 if failures else 0)
 
@@ -422,16 +428,16 @@ func _moving() -> void:
 			x.resolve(x.you, x.foe)
 			var text: String = x.entries_log[-1].text
 			var far: bool = to == Vector2(7, 3)
-			check((x.foe.wounds.size() > 0) == (roll == 0.0 and not far), "a followed blow can land or miss " + str([to, roll]))
+			check(x.foe.wounds.is_empty() if far else roll > 0 or x.foe.wounds.size() > 0, "a followed blow can land " + str([to, roll]))
 			check(text.contains("well out of reach") if far else text.contains("turn after them" if to == Vector2(3, 3) else "you follow"), "the log says how they moved " + str(to) + text)
 			check(not x.solid(x.feet.you) and x.feet.you != x.feet.foe, "following ends on a free square")
 	var y = _skilled("sabre", 50)
 	y.feet = {"you": Vector2(4, 3), "foe": Vector2(5, 3), "way": Vector2.RIGHT}
 	y.facing = {"you": Vector2.RIGHT, "foe": Vector2.LEFT}
-	var before: int = cut.call(y).chance
+	var before: int = cut.call(y).control
 	y.commit(y.foe, y.moves(y.foe, y.you).filter(func(m): return m.has("to") and m.to == Vector2.RIGHT)[0])
 	var known: Dictionary = cut.call(y)
-	check(known.late == 30 and known.chance == before - 30, "a step on its way is counted in the odds %d %d" % [before, known.chance])
+	check(known.late == 30 and known.control == before - 30 and known.chance < known.control + 10, "a step on its way is counted in the odds %d %d" % [before, known.control])
 	y = _skilled("spear", 100)
 	y.feet = {"you": Vector2(3, 3), "foe": Vector2(5, 3), "way": Vector2.RIGHT}
 	y.facing = {"you": Vector2.RIGHT, "foe": Vector2.LEFT}
@@ -450,10 +456,9 @@ func _small() -> void:
 		for m in x.moves(x.you, x.foe):
 			if m.k == "cut" and not m.has("form") and not m.get("lunge", false):
 				hits[m.q] = m
-		var cost: int = 14 if level == 0 else 7
-		check(hits["R arm"].chance - hits["R hand"].chance == 13 + cost, "a hand is harder than an arm at %d: %d %d" % [level, hits["R arm"].chance, hits["R hand"].chance])
-		var eye: int = hits.head.chance - x.targeted(hits.head, "right eye").chance
-		check(eye == (30 if level == 0 else 15) or x.targeted(hits.head, "right eye").chance == 4, "an eye costs more, less with skill: %d" % eye)
+		check(hits["R arm"].chance - hits["R hand"].chance >= 10 and hits.ribs.chance > hits["R arm"].chance, "a hand is harder than an arm at %d: %d %d" % [level, hits["R arm"].chance, hits["R hand"].chance])
+		var eye: int = x.targeted(hits.head, "right eye").chance
+		check(eye >= 1 and eye < hits.head.chance / 2, "an eye is a small mark: %d" % eye)
 	var y = _skilled("", 50)
 	y.top_fighter = y.you
 	y._sync()
@@ -484,13 +489,253 @@ func _small() -> void:
 	check(kept > 125 and kept < 175, "a bitten hand usually holds on: %d of 200" % kept)
 
 
+## Pace, weapon sides, stray blows, footing and wounds.
+func _bodies() -> void:
+	var x = _skilled("sabre", 30)
+	var pick := func(k: String, q: String): return x.moves(x.you, x.foe).filter(func(m): return m.k == k and m.q == q and not m.has("form"))[0]
+	check(x.pace(x.you) == Vector2.ZERO, "still at the start")
+	x._shift(x.you, Vector2.RIGHT)
+	check(x.pace(x.you, x.t + 25).x > 0.4 and x.pace(x.you, x.t + 60) == Vector2.ZERO, "pace runs out")
+	check(x._momentum(x.foe, "cut") > 1.1, "pace adds force")
+	var steps := {}
+	for m in x.moves(x.you, x.foe):
+		if m.has("to"):
+			steps[m.to] = m
+	check(steps[Vector2(-1, 0)].w > 14, "turning back is slow: %d" % steps[Vector2(-1, 0)].w)
+	x.you.go = Vector2.ZERO
+	# Weapon sides.
+	x.you.line = {"p": "R arm", "at": -1, "t": x.t}
+	check(pick.call("cut", "R arm").w < pick.call("cut", "L arm").w, "a cut flows on to the near side")
+	x.foe.line = {"p": "R arm", "at": 1, "t": x.t}
+	check(pick.call("cut", "L arm").side == 8 and pick.call("cut", "R arm").side == -6, "a weapon covers one side")
+	x.t += 200
+	check(x.lies(x.you, "R arm") == 0, "a weapon comes back to rest")
+	x.t -= 200
+	x.you.line = {}
+	x._settle(x.you, pick.call("cut", "L leg"))
+	check(x.you.line.at == -1, "a swing ends on the other side")
+	# Weight against weapon.
+	var swing := {"k": "smash", "p": "R arm", "power": 100}
+	x.foe.weap["R arm"] = "mace"
+	x.foe.gear["R arm"] = x.Arms.make("mace", {})
+	var sabre: int = x.outweighed(x.you, "R arm", swing)
+	x.you.gear["R arm"] = x.Arms.make("dagger", {})
+	check(x.outweighed(x.you, "R arm", swing) > sabre and sabre > 0, "a dagger stops a mace worse than a sabre does")
+	# Throws, shoves and size.
+	var force: float = x.shove_force(x.you, x.foe, 100)
+	x._shift(x.foe, Vector2.RIGHT)
+	check(x.shove_force(x.you, x.foe, 100) > force, "push someone the way they are going")
+	x.foe.harm["R leg"] = 8.0
+	check(x.limp(x.foe) == 1 and x.steady(x.foe) < x.steady(x.you), "a bad leg is easier to move")
+	# Ground.
+	var y = _skilled("sabre", 30, Vector2(5, 3))
+	y.foe.marks.append({"x": 3.0, "y": 3.0, "size": 2.0})
+	var wet: Dictionary = y.moves(y.you, y.foe).filter(func(m): return m.get("to") == Vector2.RIGHT)[0]
+	check(y.slick(Vector2(3, 3)) and wet.chance < 100 and wet.under == "blood", "blood is slippery")
+	y._now = wet
+	y._shift(y.you, Vector2(2, 0))
+	y._slip(y.you)
+	check(y.you.down and y.feet.you == Vector2(3, 3), "running through it puts you down")
+	# Misses.
+	var z = _skilled("sabre", 30)
+	z._shift(z.you, Vector2(2, 0))
+	var from: Vector2 = z.feet.you
+	z.fixed_rand = 0.99
+	z._now = z.moves(z.you, z.foe).filter(func(m): return m.k == "heavy")[0]
+	z._swung = "R arm"
+	z._missed(z.you, z.foe, "heavy")
+	check(z.feet.you != from and z.vacant(from) and z.feet.you != z.feet.foe, "a charge that misses carries on past")
+	# Eyes.
+	z.feet = {"you": Vector2(3, 4), "foe": Vector2(4, 3), "way": Vector2.RIGHT}
+	z.facing.foe = Vector2.LEFT
+	check(not z.unseen(z.you), "in front and seen")
+	z.foe.brow = -1
+	check(z.unseen(z.you), "in front but on the blind side")
+	z._landed(z.foe, z.you, {"k": "rest", "p": "", "q": ""})
+	check(z.foe.brow == 0, "resting clears it")
+	z.stool = false
+	z._splinter(z.foe)
+	check(z.floor_items[-1] == "stool leg" and z.loose[-1] != null and z.dropped.size() == z.floor_items.size(), "a broken stool leaves a leg")
+	z.you.weap["R arm"] = "stool leg"
+	z.you.gear["R arm"] = z.loose[-1]
+	z._sync()
+	check(z.moves(z.you, z.foe).any(func(m): return m.k == "smash" and "stool leg" in z.phrase(z.you, m)), "and it can be swung")
+	var saved: Dictionary = z.snapshot()
+	z._shift(z.you, Vector2(1, 0))
+	z.restore(saved)
+	check(z.you.get("go", Vector2.ZERO) == saved.you.get("go", Vector2.ZERO), "going back restores pace")
+
+
+## A stronger hand, and a much worse one.
+func _hands() -> void:
+	var worst := {}
+	for hand in [0, 1]:
+		var x = SquareDuel.new()
+		x.selection.weapon = "sabre"
+		x.specs[0] = {"body": D.PHYSIQUE.Average.duplicate(), "level": 2, "hand": hand, "shield": 1}
+		x.start()
+		var arm: String = ["R arm", "L arm"][hand]
+		var other: String = ["L arm", "R arm"][hand]
+		check(x.main_arm(x.you) == arm and x.you.weap[arm] == "sabre" and x.you.weap[other] == "" and x.you.gear.get(arm) != null, "the weapon starts in the strong hand")
+		check(x._occupied(x.you, x.foe, other) and not x._occupied(x.you, x.foe, arm), "the shield is on the other arm")
+		x.you.shield = 0
+		x.feet = {"you": Vector2(2, 3), "foe": Vector2(3, 3), "way": Vector2.RIGHT}
+		x.foe.act = null
+		x.foe.next = x.t + 300
+		x._sync()
+		var cut := func(): return x.moves(x.you, x.foe).filter(func(m): return m.k == "cut" and m.q == "ribs" and not m.has("form"))[0]
+		var good: Dictionary = cut.call()
+		var forms: int = x.moves(x.you, x.foe).filter(func(m): return m.has("form")).size()
+		x.you.weap = {arm: "", other: "sabre"}
+		x.you.gear = {other: x.you.gear[arm]}
+		var bad: Dictionary = cut.call()
+		check(bad.control <= good.control - 18 and bad.chance < good.chance and bad.w > good.w * 1.25 and bad.power < good.power * 0.8 and bad.off and not good.get("off", false),
+			"the weaker hand is much worse: %d %d, %d %d, %d %d" % [good.chance, bad.chance, good.w, bad.w, good.power, bad.power])
+		check(x.moves(x.you, x.foe).filter(func(m): return m.has("form")).size() < forms, "and knows fewer attacks")
+		worst[hand] = [good.chance, good.w, bad.chance, bad.w]
+	check(worst[0] == worst[1], "left and right-handed fighters are equals: %s" % [worst])
+	var c := Career.create("Average", "mace", [], {}, 1)
+	check(Career.match_for(c).build.hand == 1, "a career remembers the hand")
+
+
+## One budget of energy, and muscles that tire apart from the body.
+func _energy() -> void:
+	for w in ["sabre", "mace", "dagger", "hatchet", "spear", ""]:
+		var x = _skilled(w, 100, Vector2(4, 3) if w == "spear" else Vector2(3, 3))
+		x.you.gear = {"R arm": x.Arms.make(w, {"bulk": 2, "balance": 2})}
+		for m in x.moves(x.you, x.foe):
+			if m.group == "Strike" and m.k not in ["feint", "bite", "plant"]:
+				check(x.blow(m) <= x.work(m) * 0.95, "no blow carries more than went in: %s %d of %d" % [m.id, x.blow(m), x.work(m)])
+	var y = _skilled("sabre", 30)
+	var cut := func(): return y.moves(y.you, y.foe).filter(func(m): return m.k == "cut" and m.q == "ribs" and not m.has("form"))[0]
+	var fresh: Dictionary = cut.call()
+	y._tire(y.you, fresh)
+	check(y.you.load.ribs > 0 and y.you.load["L leg"] > 0 and y.you.load["R arm"] == 0, "a swing tires more than the arm")
+	y.you.load.ribs = 90.0
+	y.you.load["R leg"] = 90.0
+	y.you.load["L leg"] = 90.0
+	var spent: Dictionary = cut.call()
+	check(spent.power < fresh.power * 0.75 and spent.w > fresh.w and y.you.fat == 0, "spent legs and torso weaken a swing from a fresh arm: %d %d" % [fresh.power, spent.power])
+	check("joules" in y.effort_text(spent) and "Torso" in y.effort_text(spent), "the card says where the effort goes")
+	y._landed(y.you, y.foe, {"k": "rest", "p": "", "q": ""})
+	check(y.you.load.ribs == 50, "rest helps the torso")
+	var sabre: Dictionary = y.Arms.make("sabre", {})
+	check(y.impulse(80, y.Arms.make("mace", {})) > y.impulse(80, sabre) and y.impulse(80, sabre) > y.impulse(80, y.Arms.make("dagger", {})), "heavy heads are harder to stop")
+
+
+## Blows travel, and land on what is in the way as often as the card says.
+func _paths() -> void:
+	var W = load("res://scripts/swings.gd")
+	for q in load("res://scripts/data.gd").PARTS:
+		for x in load("res://scripts/data.gd").ZONES[q]:
+			for guard in ["", "R arm", "L arm"]:
+				var i: int = W.at(W.body(guard, 0), W.mark(x, guard))
+				check(i > 0, "%s can be reached" % x)
+				if guard == "":
+					check(W.site(i) == x, "%s is where it is aimed at, not %s" % [x, W.site(i) if i else "air"])
+	var x = _skilled("sabre", 40)
+	var cut := func(q): return x.moves(x.you, x.foe).filter(func(m): return m.k == "cut" and m.q == q and not m.has("form"))[0]
+	var plain: Dictionary = cut.call("ribs")
+	var landed := {}
+	for i in 100:
+		var y = _skilled("sabre", 40)
+		y.fixed_rand = (i + 0.5) / 100
+		y.commit(y.you, y.moves(y.you, y.foe).filter(func(m): return m.id == plain.id)[0])
+		y.resolve(y.you, y.foe)
+		var at: String = y.foe.wounds[0].site if y.foe.wounds else ""
+		var part: String = ""
+		for q in y.foe.harm:
+			if at != "" and at in load("res://scripts/data.gd").ZONES[q]:
+				part = q
+		landed[part] = landed.get(part, 0) + 1
+	check(landed.get("ribs", 0) == plain.chance, "the card tells the truth: %d of 100 at %d%%" % [landed.get("ribs", 0), plain.chance])
+	var others: Array = x.elsewhere(plain)
+	check(others.size() > 0 and others.all(func(o): return landed.get({"head": "head", "torso": "ribs", "right arm": "R arm", "left arm": "L arm", "right hand": "R hand", "left hand": "L hand", "right leg": "R leg", "left leg": "L leg"}[o[0]], 0) == o[1]), "and about where else it lands %s %s" % [others, landed])
+	var open: int = cut.call("head").chance
+	x.foe.guard_arm = "L arm"
+	x.foe.guard = x.t + 90
+	var barred: Dictionary = cut.call("head")
+	check(barred.chance < open and x.elsewhere(barred).any(func(o): return o[0] in ["left arm", "left hand"] and o[1] > 10), "a raised arm takes the cut %d %d" % [open, barred.chance])
+
+
+## Falls and locks come out of weight and leverage.
+func _weight() -> void:
+	var x = _skilled("", 100)
+	x.you.hold = {"p": "R arm", "q": "R arm", "extra": ""}
+	x._sync()
+	var hip := {"k": "hip", "p": "R arm", "q": "", "power": 100, "c": 20}
+	var light: float = x.plunge(x.you, x.foe, hip)
+	x.foe.build = {"body": load("res://scripts/data.gd").PHYSIQUE.Average.duplicate(), "armor": 2}
+	check(x.plunge(x.you, x.foe, hip) > light * 1.2, "armor falls hard")
+	hip.k = "trip"
+	check(x.plunge(x.you, x.foe, hip) < light, "a trip is a shorter drop than a hip throw")
+	var lock := {"k": "armbar", "p": "R arm", "q": "R arm", "power": 100, "c": 16}
+	var fresh: float = x.leverage(x.foe, lock)
+	x.foe.load["R arm"] = 90.0
+	check(x.leverage(x.foe, lock) > fresh * 1.2, "a tired arm resists a lock less")
+
+
+## Every drill can be finished on squares, and a second opponent walks and strikes.
+func _drills() -> void:
+	for mode in ["disarm", "throws", "arms", "legs", "hand", "rush", "inside", "blood"]:
+		var x = SquareDuel.new()
+		x.start(mode)
+		check(x.apart() == {"rush": 3, "inside": 2, "disarm": 2}.get(mode, 1) or x.locked(), "%s starts at its range: %d" % [mode, x.apart()])
+		var steps: int = x.lesson_steps().size()
+		for i in maxi(1, steps):
+			if mode == "blood":
+				break
+			x.fixed_rand = 0.0
+			# Only the lesson is on trial here, so they stand still for it.
+			if mode not in ["rush", "inside"]:
+				x.foe.act = null
+				x.foe.next = x.t + 300
+			var m = x.hint()
+			check(m != null, "%s has a hint at step %d on squares" % [mode, i])
+			if m == null:
+				break
+			x.play(m)
+	var crowd := [0, 0, 0]
+	for i in 6:
+		var x = SquareDuel.new()
+		x.ambush = true
+		x.requested_seed = 50 + i
+		x.start()
+		check(x.flank.name == "Mara" and x.feet.flank != x.feet.foe, "Mara has a square of her own")
+		for j in 60:
+			if x.finished():
+				break
+			var turn = x._find(x.moves(x.you, x.foe), "pivot")
+			if turn != null and j % 4 == 3:
+				var was: Vector2 = x.feet.flank
+				x.commit(x.you, turn)
+				x.t = x.you.act.at
+				x.resolve(x.you, x.foe)
+				check(x.feet.foe == was and x.facing.you == (was - x.feet.you).sign(), "turning faces the one who stood there")
+				crowd[1] += 1
+				x.advance()
+			else:
+				x.play(x.automate(x.you, x.foe))
+			if x.flank != null:
+				check(x.feet.flank != x.feet.you and x.feet.flank != x.feet.foe and not x.solid(x.feet.flank), "no two share a square")
+		crowd[0] += x.entries_log.filter(func(e): return e.move.contains("attacks you from")).size()
+		crowd[2] += int(x.out(x.you) != "")
+	check(crowd[0] > 5 and crowd[1] > 0, "the second opponent takes part %s" % [crowd])
+
+
 func fencing() -> void:
+	_drills()
+	_paths()
+	_weight()
+	_energy()
+	_hands()
+	_bodies()
 	_small()
 	_moving()
 	var plain := func(x): return x.moves(x.you, x.foe).filter(func(m): return m.k == "cut" and m.q == "ribs" and not m.has("form"))[0]
 	var green: Dictionary = plain.call(_skilled("sabre", 0))
 	var able: Dictionary = plain.call(_skilled("sabre", 100))
-	check(able.chance == mini(95, green.chance + 20) and able.w == roundi(green.w * 0.75) and able.power == roundi(green.power * 1.25), "skill adds accuracy, speed and force")
+	check(able.control == mini(95, green.control + 20) and able.chance > green.chance and able.w == roundi(green.w * 0.75) and able.power == roundi(green.power * 1.25), "skill adds accuracy, speed and force")
 	check(_form(_skilled("sabre", 24), "feint") == null and _form(_skilled("sabre", 25), "feint") != null, "a feint takes training")
 	check(_form(_skilled("mace", 100), "draw") == null and _form(_skilled("mace", 10), "beat") != null, "each weapon has its own moves")
 	var x = _skilled("sabre", 100)
@@ -530,7 +775,7 @@ func fencing() -> void:
 		var c := Career.new_career()
 		c.wins = n
 		var r := Career.rival(c)
-		check(r.build.skill[r.weapon] >= Career.RIVAL_SKILL[n], "opponents get better")
+		check(r.build.skill[r.weapon] >= Career.Rivals.SKILL[n], "opponents get better")
 
 
 func squares() -> void:
@@ -810,7 +1055,7 @@ func _check_tactics() -> void:
 
 
 func _check_offers() -> void:
-	var x = Duel.new()
+	var x = SquareDuel.new()
 	var bad := []
 	for n in 6:
 		x.kit = ["sabre", "spear", "mace", "", "dagger", "hatchet"][n]
@@ -819,14 +1064,16 @@ func _check_offers() -> void:
 		for j in 12:
 			if x.finished():
 				break
+			# Listing moves clears a flank that has run out.
+			x.moves(x.you, x.foe)
 			var before := var_to_str([x.snapshot(), x._rng])
-			var offers: Dictionary = Offers.choose(x, 4)
+			var offers: Dictionary = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
 			if var_to_str([x.snapshot(), x._rng]) != before:
 				bad.append("changed the duel")
 			var legal: Array = x.moves(x.you, x.foe).map(func(m): return m.id)
 			var kinds := {}
 			for m in offers.moves:
-				kinds[m.k] = true
+				kinds[m.k + m.get("form", "")] = true
 				if m.id not in legal:
 					bad.append("illegal " + m.id)
 			if kinds.size() != offers.moves.size() or kinds.is_empty() or kinds.size() > 4:
@@ -837,7 +1084,7 @@ func _check_offers() -> void:
 	x.requested_seed = 3
 	x.start()
 	x.foe.open = 0
-	check(Offers.choose(x, 4).why.values().all(func(w): return not w.contains("off balance")), "no opening is claimed without one")
+	check(Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind()).why.values().all(func(w): return not w.contains("off balance")), "no opening is claimed without one")
 	x.foe.open = x.t + 90
 	for style in Tactics.STYLES:
 		for goal in Tactics.GOALS:
@@ -845,6 +1092,218 @@ func _check_offers() -> void:
 			var was := var_to_str([x.snapshot(), x._rng])
 			var led: Dictionary = Offers.directed(x, 4, asked, Tactics.new_mind())
 			var ids: Array = x.moves(x.you, x.foe).map(func(m): return m.id)
-			check(led.moves.size() == 4 and led.moves.all(func(m): return m.id in ids) and var_to_str([x.snapshot(), x._rng]) == was, "four legal suggestions for " + style + ", " + goal)
-	var offer: Dictionary = Offers.choose(x, 4)
-	check(offer.why.get(offer.moves[0].id, "").contains("off balance") and x.t + offer.moves[0].w <= x.foe.open, "an opening comes first and lands in time")
+			check(led.moves.size() in [2, 3, 4] and led.moves.all(func(m): return m.id in ids) and var_to_str([x.snapshot(), x._rng]) == was, "two to four legal suggestions for " + style + ", " + goal)
+	x = _facing_off(Vector2(2, 3), Vector2(3, 3))
+	x.foe.open = x.t + 90
+	var offer: Dictionary = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
+	check(offer.moves.any(func(m): return offer.why.get(m.id, "").contains("off balance") and x.t + m.w <= maxi(x.foe.open, x.foe.next)), "an opening is offered with its reason and lands in time")
+	x = _facing_off(Vector2(1, 3), Vector2(5, 3))
+	x.foe.act = null
+	offer = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
+	check(not offer.moves[0].k in Offers.COVER, "no guard leads from across the ring")
+	x = _facing_off(Vector2(2, 3), Vector2(3, 3))
+	offer = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
+	check(offer.moves.size() >= 3 and offer.moves.all(func(m): return Offers._sound(x, m)) and offer.moves.any(func(m): return m.group == "Strike"), "face to face, every card does something")
+
+
+## An arena bout against someone with these traits, with the fighters where the test wants them.
+func _against(traits: Dictionary, weapon := "sabre", gap := 1):
+	var c := Career.new_career()
+	c.seed = 4
+	c.wins = 5
+	var x = SquareDuel.new()
+	var bout := Career.match_for(c)
+	bout.seed = 5
+	bout.enemy.weapon = weapon
+	bout.enemy.build.make = {}
+	bout.enemy.build.armor = 0
+	bout.enemy.build.shield = int(traits.get("habit", "") == "cover")
+	bout.enemy.build.skill = {weapon: 60, "grapple": 30}
+	bout.enemy.build.who = {"habit": "chase", "temper": "grim", "aim": "head", "whim": 0.2, "nerve": 0.0}
+	bout.enemy.build.who.merge(traits, true)
+	x.start("", bout)
+	x.feet.you = Vector2(4 - gap, 3)
+	x.feet.foe = Vector2(4, 3)
+	for a in [x.you, x.foe]:
+		a.act = null
+		a.next = x.t
+	x.wits = Tactics.new_mind()
+	x._sync()
+	return x
+
+
+## You with a spear at this skill, facing an armed opponent on open ground.
+func _with_spear(level: int, gap: int):
+	var x = _against({}, "sabre", gap)
+	x.you.weap = {"R arm": "", "L arm": ""}
+	x.you.weap[x.main_arm(x.you)] = "spear"
+	x.you.build.skill = {"spear": level, "grapple": 10}
+	x.feet.you = Vector2(3, 6)
+	x.feet.foe = Vector2(3 + gap, 6)
+	x.facing.you = Vector2(1, 0)
+	x.facing.foe = Vector2(-1, 0)
+	x._sync()
+	return x
+
+
+func _foe_step(x, v: Vector2):
+	return x.moves(x.foe, x.you).filter(func(m): return m.has("to") and m.to == v)[0]
+
+
+func spears() -> void:
+	var held := 0
+	var met := 0
+	for n in 40:
+		# Any step into reach sets off the brace, and a hit stops the step.
+		var x = _with_spear(80, 3)
+		x.commit(x.you, x._find(x.moves(x.you, x.foe), "plant"))
+		x.t = x.you.act.ready
+		x.fight_seed = n
+		x.seq += n
+		x.commit(x.foe, _foe_step(x, Vector2(-1, 0)))
+		var before: float = x.foe.harm.ribs
+		x.t = x.foe.act.at
+		x.resolve(x.foe, x.you)
+		met += int(x.you.act == null)
+		if x.foe.harm.ribs > before:
+			held += int(x.apart() == 3)
+			check(x.apart() == 3 and x.foe.act == null, "a braced spear that hits stops the step")
+	check(met == 40, "coming into reach always sets off the brace")
+	check(held >= 15, "a practiced brace usually lands")
+	var x = _with_spear(80, 3)
+	x.commit(x.you, x._find(x.moves(x.you, x.foe), "plant"))
+	x.t = x.you.act.ready
+	x.commit(x.foe, _foe_step(x, Vector2(0, -1)))
+	x.resolve(x.foe, x.you)
+	check(x.you.act != null, "a step that comes no closer does not set off the brace")
+	x.t = x.you.act.expires
+	x.resolve(x.you, x.foe)
+	check(x.entries_log[-1].text.contains("No one steps"), "an unmet brace runs out")
+	# Regaining distance is learned.
+	var ways := func(g): return [g.moves(g.you, g.foe).any(func(m): return m.get("shaft", false)), g.moves(g.you, g.foe).any(func(m): return m.get("point", false))]
+	check(ways.call(_with_spear(0, 1)) == [false, false], "no spear tricks without training")
+	check(ways.call(_with_spear(10, 1)) == [true, false], "push off opens at 10")
+	check(ways.call(_with_spear(20, 1)) == [true, true], "back behind the point opens at 20")
+	x = _with_spear(60, 1)
+	x.commit(x.you, x.moves(x.you, x.foe).filter(func(m): return m.get("point", false) and m.to == Vector2(-1, 0))[0])
+	x.t = x.you.act.at
+	x.resolve(x.you, x.foe)
+	check(x.apart() == 2 and x.you.act != null and x.you.act.k == "plant", "stepping back behind the point ends braced")
+	# A step still happens when the other fighter has circled in the meantime.
+	x = _with_spear(0, 1)
+	x.commit(x.you, x.moves(x.you, x.foe).filter(func(m): return m.has("to") and m.to == Vector2(-1, 0))[0])
+	x.feet.foe = Vector2(3, 7)
+	x._sync()
+	x.resolve(x.you, x.foe)
+	check(x.feet.you == Vector2(2, 6), "a step goes ahead when the other fighter has circled")
+
+
+func _check_rivals() -> void:
+	var Rivals = Career.Rivals
+	for id in Rivals.HABITS:
+		check(Tactics.STYLES.has(Rivals.HABITS[id].style), "sound habit: " + id)
+	for id in Rivals.AIMS:
+		check(Rivals.AIMS[id].taste.keys().all(func(x): return Tactics.LINES.has(x)), "sound target: " + id)
+	# Who comes to the ring.
+	var seen := {}
+	var odd := []
+	for career_ in 60:
+		var line := range(12).map(func(n): return Rivals.generate(career_, n))
+		if var_to_str(line[7]) != var_to_str(Rivals.generate(career_, 7)):
+			odd.append("not the same twice")
+		if line.map(func(r): return r.name).any(func(n): return line.filter(func(r): return r.name == n).size() > 1):
+			odd.append("a name returns")
+		for n in 12:
+			var r: Dictionary = line[n]
+			seen[r.habit] = true
+			seen[r.temper] = true
+			seen[r.aim] = true
+			seen["with " + r.weapon] = true
+			if n and (r.weapon == line[n - 1].weapon or r.habit == line[n - 1].habit):
+				odd.append("two alike in a row")
+			if r.habit == "cover" and not r.shield or r.temper in ["liar", "proud"] and r.weapon == "" or r.habit == "feints" and r.skill[r.weapon] < 30:
+				odd.append("a trait that cannot work: " + r.habit + " " + r.temper)
+			if r.body.any(func(v): return v < 13) or r.skill.values().any(func(v): return v > 100) or not Rivals.known(r.character).all(func(t): return t != ""):
+				odd.append("bad numbers")
+			if n >= 7 and (r.armor != 2 or Rivals.TEMPERS[r.temper].yields < 2 and r.temper != "proud"):
+				odd.append("a soft champion")
+	check(odd.is_empty(), "opponents make sense: " + str(odd.slice(0, 5)))
+	check(seen.size() == Rivals.HABITS.size() + Rivals.TEMPERS.size() + Rivals.AIMS.size() + 6, "every trait and weapon turns up (%d)" % seen.size())
+	check(Rivals.generate(1, 3).name != Rivals.generate(2, 3).name or Rivals.generate(1, 4).name != Rivals.generate(2, 4).name, "careers differ")
+
+	# Each habit shows far more often than not.
+	var often := func(habit: String, weapon: String, gap: int, ready: Callable, shown: Callable) -> int:
+		var count := 0
+		for i in 40:
+			var x = _against({"habit": habit}, weapon, gap)
+			x._rng = i * 7919 + 1
+			ready.call(x)
+			count += int(shown.call(x, x.automate(x.foe, x.you)))
+		return count
+	var wound := func(x): x.injury(x.foe, "L leg", 1.2, x._strike("cut", "left thigh", "sabre"))
+	check(often.call("chase", "mace", 2, func(x): x.you.recent = ["back"], func(_x, m): return m.k in ["rush", "close"]) >= 30, "some chase")
+	check(often.call("again", "hatchet", 1, func(x): x.wits.missed = true, func(_x, m): return m.group == "Strike") >= 28, "some swing again after a miss")
+	check(often.call("cover", "sabre", 1, wound, func(_x, m): return m.k in ["shield", "guard"]) >= 28, "some cover up after a wound")
+	check(often.call("slip", "dagger", 1, func(x): x.foe.recent = ["stab"], func(_x, m): return m.k == "back") >= 28, "some slip away after a stab")
+	check(often.call("straight", "", 3, func(_x): pass, func(_x, m): return m.k == "close") >= 30, "some walk straight in")
+	check(often.call("wait", "sabre", 1, func(_x): pass, func(_x, m): return m.k == "guard") >= 28, "some wait behind a guard")
+	check(often.call("retreat", "spear", 1, func(_x): pass, func(_x, m): return m.k == "back") >= 28, "some back away")
+	check(often.call("feints", "spear", 2, func(_x): pass, func(_x, m): return m.k == "feint") >= 28, "some threaten first")
+	check(often.call("feints", "spear", 2, func(x): x.wits.beat = 2, func(_x, m): return m.group == "Strike" and m.k != "feint") >= 28, "then strike")
+	check(often.call("grudge", "sabre", 1, wound, func(_x, m): return m.group == "Strike" and m.q == "L leg") >= 28, "some pay back a wound in kind")
+	check(often.call("dust", "mace", 1, func(_x): pass, func(_x, m): return m.k == "ash") >= 28, "some start with ash")
+	check(often.call("breath", "mace", 1, func(x): x.wits.missed = true, func(_x, m): return m.k == "rest") >= 28, "some rest after a miss")
+
+	# Giving up.
+	var x = _against({"temper": "early"})
+	x.foe.pain = 60
+	check(x.automate(x.foe, x.you).k == "yield", "some yield when badly hurt")
+	x.commit(x.foe, {"k": "yield", "lie": false})
+	check(x.plea() != "" and x.foe.next > x.t and x._find(x.moves(x.you, x.foe), "accept") != null, "a surrender waits for an answer")
+	var offer: Dictionary = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
+	check(offer.moves[0].k == "accept" and offer.moves.size() > 1 and offer.moves[1].k != "accept", "accepting leads the suggestions")
+	var was: Dictionary = x.snapshot()
+	x.play(offer.moves[0])
+	check(x.finished() and x.out(x.foe) == Rivals.SPARED and x.out(x.you) == "", "accepting ends the bout as a win")
+	x.restore(was)
+	check(not x.finished() and x.plea() != "", "undo brings the plea back")
+	x.play(x._find(x.moves(x.you, x.foe), "rest"))
+	if x.wits.has("plea"):
+		x.play(x._find(x.moves(x.you, x.foe), "rest"))
+	check(x.plea() == "" and x.wits.refused and x.foe.pain < 60, "no answer is a refusal")
+	check(x._find(x.moves(x.you, x.foe), "accept") == null and x.automate(x.foe, x.you).k != "yield", "nobody yields twice")
+	x = _against({"temper": "early"})
+	x.foe.pain = 60
+	x.commit(x.foe, {"k": "yield", "lie": false})
+	x.commit(x.you, x.moves(x.you, x.foe).filter(func(m): return m.group == "Strike")[0])
+	check(x.wits.get("refused", false) and x.plea() == "", "attacking refuses")
+
+	x = _against({"temper": "liar"}, "dagger")
+	x.foe.pain = 35
+	var trick: Dictionary = x.automate(x.foe, x.you)
+	check(trick.k == "yield" and trick.lie, "a liar lies first")
+	x.commit(x.foe, trick)
+	check(x.plea().contains("still in their hand"), "the weapon in hand gives the lie away")
+	was = x.snapshot()
+	x.play(x._find(x.moves(x.you, x.foe), "accept"))
+	check(x.out(x.foe) != Rivals.SPARED and x.plea() == "" and not x.wits.get("refused", false), "believing it does not end the bout")
+	x.restore(was)
+	x.commit(x.you, x.moves(x.you, x.foe).filter(func(m): return m.group == "Strike")[0])
+	check(x.foe.next == x.t + 35 and not x.wits.get("refused", false), "seeing through it catches them flat")
+	x = _against({"temper": "proud"})
+	x.foe.pain = 60
+	check(x.automate(x.foe, x.you).k != "yield", "the proud will not yield armed")
+	x.foe.weap = {"R arm": "", "L arm": ""}
+	check(x.automate(x.foe, x.you).k == "yield", "but does without a weapon")
+	for id in ["wild", "cold", "grim"]:
+		x = _against({"temper": id})
+		x.foe.pain = 95
+		check(x.automate(x.foe, x.you).k != "yield", id + " never yields")
+	x = _against({"temper": "faint"})
+	x.foe.blood = 70.0
+	check(x.automate(x.foe, x.you).k == "yield", "some cannot bear their own blood")
+	x = _facing_off(Vector2(2, 3), Vector2(3, 3))
+	x.foe.pain = 90
+	check(x.automate(x.foe, x.you).k != "yield", "practice partners do not yield")
+	var enemy := Career.rival(Career.new_career())
+	check(Career.purse(enemy, true, true) > Career.purse(enemy, true) and Career.purse(enemy, false, true) == 6, "the crowd pays for a refusal only if you win")

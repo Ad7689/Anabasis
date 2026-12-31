@@ -5,15 +5,11 @@ extends RefCounted
 const D = preload("res://scripts/data.gd")
 const Arms = preload("res://scripts/arms.gd")
 const Fencing = preload("res://scripts/fencing.gd")
+const Rivals = preload("res://scripts/rivals.gd")
 const DAYS := [1, 3]        ## Training days after a loss and after a win.
 const PRACTICE := 4         ## Lots of skill a new fighter shares out,
 const LOT := 10             ## what one is worth,
 const MOST := 30            ## and the most any skill starts with.
-## Skill of each opponent on the ladder with their own weapon.
-const RIVAL_SKILL := [10, 15, 20, 30, 35, 45, 55, 75]
-const RIVAL_GRAPPLING := [20, 10, 10, 25, 65, 20, 25, 35]
-## How each of them likes to fight. The rest are balanced.
-const MANNERS := {"Veska": "Press", "Sella": "Dirty", "Orra": "Grapple", "Isel": "Counter", "Nera": "Counter", "Sarna": "Counter"}
 const POINTS := 4            ## Points a new fighter spends on ratings.
 const POINT := 5             ## What one is worth.
 
@@ -28,11 +24,11 @@ static func new_career() -> Dictionary:
 
 
 ## A fighter made from parts. spent holds the points put on each of the eight ratings.
-static func create(frame: String, weapon: String, spent: Array, skill: Dictionary) -> Dictionary:
+static func create(frame: String, weapon: String, spent: Array, skill: Dictionary, hand := 0) -> Dictionary:
 	var c := {"frame": frame, "weapon": weapon, "armor": 0, "shield": 0, "coins": 32, "wins": 0, "losses": 0, "days": 2,
 		"owned": D.STOCK.map(func(s): return s[2] == 0 or (s[0] == "weapon" and s[1] == weapon)),
 		"body": D.PHYSIQUE[frame].duplicate(), "levels": D.LESSONS.map(func(_l): return 0), "record": [],
-		"seed": randi(), "make": {}, "pieces": [], "skill": {}}
+		"seed": randi(), "make": {}, "pieces": [], "skill": {}, "hand": hand}
 	for id in Fencing.SKILLS:
 		c.skill[id] = skill.get(id, 0)
 	for j in spent.size():
@@ -44,25 +40,16 @@ static func create(frame: String, weapon: String, spent: Array, skill: Dictionar
 	return c
 
 
-## The next opponent. After eight wins, title challengers repeat and grow stronger.
+## The next opponent. After eight wins the title is defended against stronger ones.
 static func rival(c: Dictionary) -> Dictionary:
-	var n: int = c.wins
-	var defense := maxi(0, n - 7)
-	var row: Array = D.LADDER[n if n < 8 else 4 + (n - 8) % 4]
-	var boost: int = [-20, -12, -8, -4, 4, 8, 12, 24][n] if n < 8 else mini(36, 24 + defense * 3)
-	var body: Array = D.PHYSIQUE[row[4]].duplicate()
-	for j in range(3, body.size()):
-		body[j] = clampi(body[j] + boost, 15, 95)
-	var level: int = mini(100, RIVAL_SKILL[n if n < 8 else 7] + defense * 3)
-	var trained := {row[2]: level, "grapple": mini(100, RIVAL_GRAPPLING[n if n < 8 else 4 + (n - 8) % 4] + defense * 3)}
-	return {"name": row[0], "title": row[1], "weapon": row[2], "frame": row[4], "prize": row[8] + defense * 8, "note": row[9],
-		"build": {"body": body, "armor": 2 if defense else row[5], "shield": 1 if defense else row[6], "skill": trained,
-			"manner": MANNERS.get(row[0], "Balanced"), "make": Arms.OPPONENTS.get(row[0], {}).duplicate()}}
+	var r := Rivals.generate(c.seed, c.wins)
+	return {"name": r.name, "title": r.title, "weapon": r.weapon, "frame": r.frame, "prize": r.prize, "known": Rivals.known(r.character),
+		"build": {"body": r.body, "armor": r.armor, "shield": r.shield, "skill": r.skill, "hand": r.hand, "who": r.character, "make": r.make}}
 
 
 static func match_for(c: Dictionary) -> Dictionary:
 	return {"enemy": rival(c), "style": "", "weapon": c.weapon, "build": {"body": c.body.duplicate(), "armor": c.armor, "shield": c.shield,
-		"make": c.make.duplicate(), "skill": c.skill.duplicate()}}
+		"make": c.make.duplicate(), "hand": c.get("hand", 0), "skill": c.skill.duplicate()}}
 
 
 ## One day on a body rating.
@@ -124,8 +111,13 @@ static func forge(c: Dictionary, piece: Dictionary) -> bool:
 	return true
 
 
-static func settle(c: Dictionary, enemy: Dictionary, won: bool, cause: String, duration: int) -> int:
-	var pay: int = enemy.prize if won else 6
+## Silver for a bout. The crowd adds a quarter for winning after refusing a surrender.
+static func purse(enemy: Dictionary, won: bool, refused := false) -> int:
+	return enemy.prize + (ceili(enemy.prize / 4.0) if refused else 0) if won else 6
+
+
+static func settle(c: Dictionary, enemy: Dictionary, won: bool, cause: String, duration: int, refused := false) -> int:
+	var pay := purse(enemy, won, refused)
 	c.coins += pay
 	c.record.push_front({"name": enemy.name, "won": won, "pay": pay, "cause": cause, "duration": duration, "weapon": c.weapon})
 	c["wins" if won else "losses"] += 1
@@ -165,6 +157,7 @@ func load_saved() -> void:
 			x.skill = {x.weapon: mini(70, 20 + x.wins * 7), "grapple": 40 if x.get("style") == "Wrestler" else 0}
 		for id in Fencing.SKILLS:
 			x.skill[id] = clampi(x.skill[id], 0, 100) if x.skill.get(id) is int else 0
+		x.hand = 1 if x.get("hand") is int and x.hand == 1 else 0
 		if not x.get("days") is int or x.days < 0:
 			x.days = 3
 		# Classes, techniques and vows are gone. What was learned comes back as days.

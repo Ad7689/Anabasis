@@ -20,11 +20,11 @@ const LENGTHS := ["", "short", "long"]
 const BULKS := ["", "light", "thick"]
 const BALANCES := ["", "hand-weighted", "tip-heavy"]
 ## How far out the weight sits, as a share of a point mass at the tip.
-const SPREAD := {"sabre": 0.33, "dagger": 0.33, "hatchet": 0.6, "mace": 0.6, "spear": 0.12}
+const SPREAD := {"sabre": 0.33, "dagger": 0.33, "hatchet": 0.6, "mace": 0.6, "stool leg": 0.4, "spear": 0.12}
 const ARM := 0.35            ## What the arm itself takes to turn, in kilogram square meters.
 ## Force of a square hit against the original rules. Slow heads are worth landing.
-const WEIGHTY := {"sabre": 1.1, "hatchet": 1.2, "mace": 1.35, "dagger": 1.0, "spear": 0.78}
-const HAFTED := ["hatchet", "mace", "spear"]
+const WEIGHTY := {"sabre": 1.1, "hatchet": 1.2, "mace": 1.35, "dagger": 1.0, "stool leg": 1.0, "spear": 0.78}
+const HAFTED := ["hatchet", "mace", "spear", "stool leg"]
 const SWINGS := ["cut", "heavy", "smash", "blunt"]
 const POINTS := ["stab", "thrust", "plant"]
 const EDGES := ["cut", "heavy"]
@@ -35,12 +35,6 @@ const BODIES := [1.0, 0.65, 0.25]   ## What a fist, elbow or foot gets through n
 const READY := 45                   ## Their weapon is ready.
 const ARMED := 25                   ## They are armed but busy or off balance.
 const BARE := 10
-const OPPONENTS := {
-	"Tavra": {"metal": 1, "length": 0, "bulk": 0, "balance": 2}, "Veska": {"metal": 2, "length": 0, "bulk": 0, "balance": 0},
-	"Sella": {"metal": 3, "length": 0, "bulk": 0, "balance": 0}, "Orra": {"metal": 1, "length": 2, "bulk": 2, "balance": 0},
-	"Isel": {"metal": 0, "length": 0, "bulk": 1, "balance": 1}, "Nera": {"metal": 4, "length": 2, "bulk": 0, "balance": 0},
-	"Sarna": {"metal": 0, "length": 0, "bulk": 2, "balance": 0},
-}
 
 
 ## The weapon object a fighter carries. The first six keys are the ones duel.gd reads.
@@ -140,7 +134,7 @@ static func rack(seed_: int) -> Array:
 	var random := RandomNumberGenerator.new()
 	random.seed = seed_
 	var out := []
-	var kinds: Array = D.DIMENSIONS.keys()
+	var kinds: Array = D.DIMENSIONS.keys().filter(func(w): return w in D.WEAPONS)
 	for i in 4:
 		var w: String = kinds.pop_at(random.randi_range(0, kinds.size() - 1))
 		var metal := random.randi_range(0, 4)

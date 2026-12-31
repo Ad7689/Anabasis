@@ -50,8 +50,7 @@ func draw_choices() -> void:
 		extra.add_child(Kit.button("Resume the fight", app.resume_bout, 15, true))
 	extra.add_child(Kit.primary("Fight", _enter))
 	extra.add_child(Kit.check("Vary Orra’s opening each fight", vary, func(on): vary = on))
-	extra.add_child(Kit.check("Mara joins Orra (original rules)", crowd, func(on): crowd = on))
-	extra.add_child(Kit.check("Fight on squares", app.squares_on(), app.set_squares))
+	extra.add_child(Kit.check("Mara joins Orra", crowd, func(on): crowd = on))
 	extra.add_child(Kit.label("Drills"))
 	extra.add_child(Kit.grid(DRILLS.map(func(x): return Kit.button(x[0], app.start_duel.bind(x[1]), 13)), 2))
 	_laboratory(extra)
@@ -119,7 +118,7 @@ func _fighter(i: int) -> Control:
 		x.body = range(base.size()).map(func(j): return base[j] + D.jround((randf() - 0.5) * (10 if j < 3 else 20)))
 		draw_choices(), 13))
 	v.add_child(Kit.grid(presets.map(Kit.plain), presets.size(), 5))
-	v.add_child(Kit.grid([_picker(x, "armor", "Armor", D.SUITS), _picker(x, "shield", "Left hand", ["Free", "Round shield"])], 2, 12))
+	v.add_child(Kit.grid([_picker(x, "armor", "Armor", D.SUITS), _picker(x, "hand", "Main hand", ["Right", "Left"]), _picker(x, "shield", "Off hand", ["Free", "Round shield"])], 3, 12))
 	v.add_child(Kit.fold("Weapon and ratings", _details.bind(i), _open[i], func(on): _open[i] = on))
 	var p := Kit.panel(v, Color("191f22"), Color("343b3c"), 14)
 	return p
@@ -151,7 +150,7 @@ func _details(v: VBoxContainer, i: int) -> void:
 		sliders.append(cell)
 	v.add_child(Kit.grid(sliders, 2, 12))
 	v.add_child(Kit.text("Ratings center on 50. Weight helps with pins and tackles. Grip slows hand fatigue. Endurance reduces fatigue. Coordination improves accuracy. Reflexes shorten preparation.", 13, Kit.MUTED))
-	v.add_child(Kit.text("Mail covers the torso and upper arms. Plate also covers thighs and skull. Both add fatigue. A shield guards the upper body at a distance and occupies the left hand.", 13, Kit.MUTED))
+	v.add_child(Kit.text("Mail covers the torso and upper arms. Plate also covers thighs and skull. Both add fatigue. A shield guards the upper body at a distance and occupies the weaker hand.", 13, Kit.MUTED))
 
 
 func _picker(x: Dictionary, key: String, title: String, values: Array) -> Control:
@@ -225,7 +224,7 @@ func _run_batch() -> void:
 	_results = ""
 	draw_choices()
 	var count: int = [5, 20, 50][_runs]
-	var template = load("res://scripts/duel.gd").new()
+	var template = load("res://scripts/square_duel.gd").new()
 	apply(template)
 	var weapon := kit
 	var done := []

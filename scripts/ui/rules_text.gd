@@ -3,11 +3,11 @@ extends RefCounted
 const TEXT := """[b]You wear teal. Your opponent wears red.[/b]
 In the arena, collect your purse after each bout to save your result. Shop for gear or train between fights. Win eight bouts to become champion. Practice fights are separate. You start at the bottom. In practice, select New duel to change fighters. For a consistent opening, turn off the option to vary Orra’s opening. Select Inspect under either fighter for injuries and fatigue. Time only passes when you choose a move. Go back undoes your last move and everything that followed it, even after victory or defeat. Trying the same move again uses a fresh roll. Repeat to undo earlier moves. Starting another duel clears this history.
 
-[b]Fights on squares[/b]
-The arrow keys or WASD walk one square. Q, E, Z and C walk diagonally. Walking into your opponent takes no time and opens your blows. G goes through the lists of moves, the number keys pick one, and Space rests. Compared with the original rules, wounds are three times as severe, pain rises more slowly than the damage, and effort tires you half as much.
+[b]Moving[/b]
+The arrow keys or WASD walk one square. Q, E, Z and C walk diagonally. Walking into your opponent takes no time and opens your blows. G goes through the lists of moves, the number keys pick one, and Space rests.
 
 [b]Weapons and armor[/b]
-In fights on squares, long, heavy or tip-heavy weapons hit harder but are slower and more tiring. Edges and points skid off metal. Blunt heads work through it. Faces, hands, feet and joints are never covered. Hard blows wear weapons and armor down, and a weapon can break. Everything is repaired after the bout.
+Long, heavy or tip-heavy weapons hit harder but are slower and more tiring. Edges and points skid off metal. Blunt heads work through it. Faces, hands, feet and joints are never covered. Hard blows wear weapons and armor down, and a weapon can break. Everything is repaired after the bout.
 
 [b]Read the room[/b]
 Suggested offers a handful of moves. The other tabs list everything your body can do right now. Each move shows its odds, timing and fatigue costs. Movement can be interrupted even when the step itself is certain. Point at a move to compare its timing with your opponent’s. Point at a body diagram to see injuries, or click a region on your opponent to aim there.
@@ -15,10 +15,12 @@ Suggested offers a handful of moves. The other tabs list everything your body ca
 [b]Control distance[/b]
 At spear reach only the point can strike. At sword reach a sabre can also cut. In close quarters a spear uses its shaft. Step closer again to grapple. A rush crosses sword reach partway through. A thrust that lands during the rush hits harder. A heavy hit can halt the advance. A late thrust misses.
 
-Brace the spear to hold the point for a short time. You spend effort even if nobody comes. Against a spear, advance carefully to reduce impact and accuracy, or knock the point aside from sword reach. Close while the other fighter recovers.
+Brace your spear from two squares away or more, and it strikes by itself at whoever comes within two squares in front of you. A hit stops them where they are. It holds for 60 ticks, and you cannot turn or do anything else until then. Someone who gets beside you is past the point.
+
+With 10 spear skill you can push someone off with the shaft when they are next to you. With 20 you can step back behind the point, so that anyone who follows walks onto it. Against a spear, advance carefully to reduce impact and accuracy, or knock the point aside from sword reach. Close while the other fighter recovers.
 
 [b]Choose where to strike[/b]
-Quick attacks find a specific spot within a broad region. Open Strike, choose a body part, then a smaller spot on it, such as the wrist or index finger. Precision costs time and accuracy. A pinned hand is easier to bite. In fights on squares, hands, the head and exact spots are harder still, and skill wins back up to half of that. Inspect either fighter to read the tissue damage and lasting effects.
+Quick attacks find a specific spot within a broad region. Open Strike, choose a body part, then a smaller spot on it, such as the wrist or index finger. Precision costs time. A pinned hand is easier to bite. Inspect either fighter to read the tissue damage and lasting effects.
 
 [b]Read the injury[/b]
 Inspect either fighter for grip, pushing strength, support and feeling. A hand that cannot hold a blade can still leave you a working elbow in a clinch. Repeated cuts pass through damaged tissue more easily. Maces transmit force to bone. Strikes wear through torso padding.
@@ -39,24 +41,48 @@ The card names the fastest bleeding wound and shows total loss from all wounds. 
 Every ten points of blood lost add twenty percent to body and limb fatigue costs, including the strain of holding on. At half blood, effort costs twice as much. Move costs already include this. Rest will not replace blood.
 
 [b]Joint locks[/b]
-There are four locks. In fights on squares they take 45 grappling skill. Catch a leg from a clinch to take your opponent down, or trap a leg on the floor. Choose a kneebar or a quicker ankle lock. A ruined leg rules out kicks and standing throws. A lost grip weakens shoves and throws. Without a usable arm you cannot drive someone into the post. In a clinch, grab an arm for a standing elbow lock. On the floor the same joint attack is called an armbar. On top, trap an arm against the floor. Underneath, break the pin first. Look under Grapple for the lock. With at least 72% force a successful lock tears a fresh ligament. A weaker attempt strains it, making another attempt more dangerous.
+There are four locks. They take 45 grappling skill. Catch a leg from a clinch to take your opponent down, or trap a leg on the floor. Choose a kneebar or a quicker ankle lock. A ruined leg rules out kicks and standing throws. A lost grip weakens shoves and throws. Without a usable arm you cannot drive someone into the post. In a clinch, grab an arm for a standing elbow lock. On the floor the same joint attack is called an armbar. On top, trap an arm against the floor. Underneath, break the pin first. Look under Grapple for the lock. With at least 72% force a successful lock tears a fresh ligament. A weaker attempt strains it, making another attempt more dangerous.
 
 [b]Weapon skill and trained attacks[/b]
-In fights on squares, skill with a weapon adds up to 20 points of accuracy, 25 percent speed and 25 percent force. It also opens new ways to attack, listed on the Skills page. Most can be aimed like a plain blow. Some appear only at the right moment: a stop hit while a blow is coming, a renewed attack after yours was stopped, a disengage against a raised guard, and a bind and strike after your own parry. A beat gets through a parry. A feint does no harm. If it works, they flinch, lose their guard and lose 42 to 52 ticks, which is time for a slow, heavy blow. It works more often against someone less skilled, and less often each time. A stop hit that does not hurt enough leaves you to take the blow. Leg catches, pins, throws and joint locks take grappling skill.
+Skill with a weapon adds up to 20 points of accuracy, 25 percent speed and 25 percent force. It also opens new ways to attack, listed on the Skills page. Most can be aimed like a plain blow. Some appear only at the right moment: a stop hit while a blow is coming, a renewed attack after yours was stopped, a disengage against a raised guard, and a bind and strike after your own parry. A beat gets through a parry. A feint does no harm. If it works, they flinch, lose their guard and lose 42 to 52 ticks, which is time for a slow, heavy blow. It works more often against someone less skilled, and less often each time. A stop hit that does not hurt enough leaves you to take the blow. Leg catches, pins, throws and joint locks take grappling skill.
 
 Training takes days, not silver. A win gives three days and a loss one. Using a weapon in a bout adds 2 skill.
 
 [b]Off balance[/b]
-In fights on squares, losing balance costs time. Shoves, kicks, mace blows, concussions, feints, beats, a parried attack and a badly missed heavy swing all do it. Whatever the fighter was doing, or was about to do, comes that many ticks later, and the log says how many. Someone already off balance only loses the difference, and someone who has just recovered loses half. Accuracy does not change.
+Losing balance costs time. Shoves, kicks, mace blows, concussions, feints, beats, a parried attack and a badly missed heavy swing all do it. Whatever the fighter was doing, or was about to do, comes that many ticks later, and the log says how many. Someone already off balance only loses the difference, and someone who has just recovered loses half. Accuracy does not change.
+
+[b]Where a blow lands[/b]
+Every blow travels. Skill, fatigue, balance, wounds and light decide how far it may stray from your mark, and it lands on the first thing it meets. Small parts are hard to hit because they are small. A swing comes across from the side your weapon is on, so the near arm can catch a cut meant for the chest, and a raised arm takes blows meant for the face. The card shows the chance of hitting the part you aimed at. Point at it to see what else it may land on. A blow that strays has less force.
+
+[b]Falls and locks[/b]
+A throw hurts by the weight that comes down and how far it falls. Heavy fighters and heavy armor fall hardest, and take more effort to lift. A lock is leverage against a joint. A strong, supple limb holds some of it back, and a tired one does not.
+
+[b]Two opponents[/b]
+The second one walks on squares of their own and strikes when they reach you. Keep the one you face between you and them. Walk toward the other to turn and face them, when the first is not in the middle of a move.
 
 [b]Moving targets[/b]
-In fights on squares, an attack does not stop because its target moved. The attacker follows one square, or turns, and the blow still comes with 25 to 35 points less chance and less force. Weapon skill lowers the cost. Only someone two squares beyond reach is safe. If their step is already on its way, the odds on the card include this and the card says "They move first."
+An attack does not stop because its target moved. The attacker follows one square, or turns, and the blow still comes, but strays much more and has less force. Weapon skill lowers the cost. Only someone two squares beyond reach is safe. If their step is already on its way, the odds on the card include this and the card says "They move first."
+
+[b]Bodies in motion[/b]
+Fighters keep some of their pace after a step or a rush. Pace adds force to a blow, makes turning back slow, and makes it harder to parry. Pull someone the way they are already going and a throw is easier. A heavy miss can drag you past your target, or into a wall. A shove depends on weight, footing and pace. Heavy blows can drive people back.
+
+[b]Energy and muscles[/b]
+Every blow runs on one budget. Your muscles do the work, part of it reaches the weapon, and the rest is lost in moving your own body. What the blow carries cuts, breaks, dents armor or pushes them back. If it misses, you have to stop it yourself. Pain, blood lost and overall fatigue are the numbers beside each body. Higher is worse. At 100% pain or 65% blood lost a fighter passes out. Arms, legs and the torso also tire on their own, and darken from the top. A swing starts in the legs and turns through the torso, so when those are spent it is weaker and slower, even with a fresh arm.
+
+[b]Where your weapon is[/b]
+A swing leaves the weapon on the other side of the body. A blow that starts from there flows on and is quicker. A backswing is slower. The side a weapon has just left is open to attack. A light weapon struggles to parry a heavy one. A swing that misses can bite into a post.
+
+[b]Left and right[/b]
+Everyone has a stronger hand. A weapon in the other one is much slower, weaker and less accurate, and only half your skill counts. A fist or a grab from that side suffers less. Ruin the hand someone fights with and they are half the fighter. A shield sits on the weaker arm.
+
+[b]Ground and wounds[/b]
+Blood and dropped weapons make bad footing. A bad leg makes steps toward that side slow and leaves you easier to move. Hurt ribs make heavy effort painful. Blood from the brow blinds one eye until you rest, and anyone on a blind side counts as beside you. A broken stool leaves a leg you can fight with.
 
 [b]Style and goal[/b]
 Under the suggested moves you can set a style and a goal. The first card is then the next step of a plan, and others serve the same end. Any opening still shows. Balanced with any way to win gives the usual mix.
 
 [b]Wrestling an armed fighter[/b]
-In fights on squares, getting hold of someone with a weapon is hard. A ready weapon costs you up to 45 points of chance, and an armed fighter who is busy, recovering or off balance up to 25. Grappling skill cancels that. Grip and strength add to it. If you reach for a ready weapon and miss, you are left open. Holding the arm with the weapon removes the danger. Inspect a fighter to see their skill.
+Getting hold of someone with a weapon is hard. A ready weapon costs you up to 45 points of chance, and an armed fighter who is busy, recovering or off balance up to 25. Grappling skill cancels that. Grip and strength add to it. If you reach for a ready weapon and miss, you are left open. Holding the arm with the weapon removes the danger. Inspect a fighter to see their skill.
 
 [b]Wrestling[/b]
 Open Grapple to see the holds and throws possible right now. Keep a hand free. Rush into a clinch, grab an arm and pull your opponent off balance or step to the flank. A hip throw keeps your hold. A shoulder throw hits harder. A failed sacrifice throw puts you underneath. Brace when a takedown is coming.
@@ -64,10 +90,13 @@ Open Grapple to see the holds and throws possible right now. Keep a hand free. R
 On top, choose Stand up and disengage. This releases your grips and pin. An opposing grip can stop you. The other fighter stays down until they stand on their own. Neither fighter can stand with both legs disabled. Underneath, bridge out of a pin and slide your hips free before rolling on top. A pin restricts actions until you break it or it expires. The opponent can still fight back.
 
 [b]Fight up close[/b]
-Rush inside a swing, pin an arm and bite the hand to force a drop. In fights on squares a bite only sometimes does that, less often against a strong grip, and teeth need bare flesh. Mail covers the torso and upper arms. Plate leaves only the face. Break a grip before retreating. Step back from a clinch to give your blade room to swing.
+Rush inside a swing, pin an arm and bite the hand to force a drop. A bite only sometimes does that, less often against a strong grip, and teeth need bare flesh. Mail covers the torso and upper arms. Plate leaves only the face. Break a grip before retreating. Step back from a clinch to give your blade room to swing.
 
 [b]Use the surroundings[/b]
 Open the Arena or Tavern tab. Fling ash to blind your opponent or throw the stool to drive them away. Shove them against a post twice to hurt their head. Under Gear, use a free hand to pick up a weapon.
+
+[b]Know your opponent[/b]
+Every career brings different opponents. Each has a favorite target, a habit and a breaking point. The arena page describes them, and so does pointing at their body in a fight. Some yield when badly hurt. Accept, and the bout ends with the full purse. Attack or give no answer, and they fight on with less pain, less fatigue and slower bleeding. Win after that and the crowd adds a quarter to the purse. Not every plea is honest.
 
 [b]Win the duel[/b]
 A fighter can collapse from pain, blood loss, severe head or chest trauma, or losing the ability to breathe. Losing both legs forces the fight to the floor. Wounds persist. All bleeding continues throughout the duel, even during rest. Tired arms slow down and can lose their grip. Rest or change hands. The default view shows exact odds and enemy timing. You can still choose any available move."""

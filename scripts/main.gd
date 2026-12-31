@@ -3,7 +3,6 @@ extends Control
 ## Screens live in scripts/ui and rebuild themselves on change.
 
 const Kit = preload("res://scripts/ui/kit.gd")
-const Duel = preload("res://scripts/duel.gd")
 const SquareDuel = preload("res://scripts/square_duel.gd")
 const Career = preload("res://scripts/career.gd")
 const RulesText = preload("res://scripts/ui/rules_text.gd")
@@ -17,7 +16,7 @@ var prefs_path := "user://play_style.cfg"
 
 const MAX_WIDTH := 1400.0
 
-var duel = Duel.new()
+var duel = SquareDuel.new()
 var career = Career.new()
 var bout = null            ## The career match in progress, or null in the sandbox.
 
@@ -148,30 +147,9 @@ func start_career_bout() -> void:
 
 ## Any mode accepted by Duel.start().
 func start_duel(mode: String) -> void:
-	# Drills and two opponents only exist under the original rules.
-	var kind = SquareDuel if squares_on() and mode == "" and not (bout == null and duel.ambush) else Duel
-	if duel.get_script() != kind:
-		var next = kind.new()
-		for x in ["selection", "specs", "kit", "ambush", "requested_seed", "expert"]:
-			next.set(x, duel.get(x))
-		duel = next
 	duel.start(mode, bout)
 	_show(_bout)
 	_bout.begin()
-
-
-## Fights on real squares, or the original rules.
-func squares_on() -> bool:
-	var saved := ConfigFile.new()
-	saved.load(prefs_path)
-	return bool(saved.get_value("rules", "squares", true))
-
-
-func set_squares(on: bool) -> void:
-	var saved := ConfigFile.new()
-	saved.load(prefs_path)
-	saved.set_value("rules", "squares", on)
-	saved.save(prefs_path)
 
 
 ## The style and goal the player last asked suggestions to follow.
@@ -201,7 +179,7 @@ func collect_purse() -> void:
 		return
 	var lost: String = duel.out(duel.you)
 	var enemy: Dictionary = bout.enemy
-	var pay: int = Career.settle(career.data, enemy, lost == "", lost if lost != "" else duel.out(duel.foe), duel.t)
+	var pay: int = Career.settle(career.data, enemy, lost == "", lost if lost != "" else duel.out(duel.foe), duel.t, duel.wits.get("refused", false))
 	bout = null
 	career.save()
 	show_camp(5 if lost == "" else 0, ("Victory over " if lost == "" else "Defeat against ") + enemy.name + " · Earned " + str(pay) + " silver and " + ("three training days" if lost == "" else "one training day") + ". You are fully healed.")

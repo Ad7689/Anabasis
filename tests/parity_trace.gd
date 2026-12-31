@@ -129,9 +129,16 @@ func _initialize() -> void:
 					c.body[j] = mini(95, c.body[j] + n * 2)
 				var bout := Career.match_for(c)
 				bout.seed = i * 100 + n
-				# The original career had classes and backgrounds. The game no longer does.
+				# The original career had eight fixed opponents, classes and backgrounds. The game no longer does.
 				var row: Array = D.LADDER[n if n < 8 else 4 + (n - 8) % 4]
 				bout.style = s[i]
+				var defense := maxi(0, n - 7)
+				var boost: int = [-20, -12, -8, -4, 4, 8, 12, 24][n] if n < 8 else mini(36, 24 + defense * 3)
+				var body: Array = D.PHYSIQUE[row[4]].duplicate()
+				for j in range(3, body.size()):
+					body[j] = clampi(body[j] + boost, 15, 95)
+				bout.enemy.merge({"name": row[0], "weapon": row[2]}, true)
+				bout.enemy.build = {"body": body, "armor": 2 if defense else row[5], "shield": 1 if defense else row[6]}
 				bout.enemy.build.merge({"style": row[3], "study": row[7], "past": (2 if row[2] == "spear" else 4) if n >= 5 else 0})
 				g.start("", bout))
 	if only < 0:

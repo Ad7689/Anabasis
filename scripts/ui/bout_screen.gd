@@ -95,7 +95,13 @@ func _choose(m: Dictionary, aimed := false) -> void:
 	_last = g.entries_log.size()
 	var before := [g.you.harm.duplicate(), g.foe.harm.duplicate()]
 	var to: Vector2 = g.feet.way
+	var facing: String = g.foe.name
 	g.play(m, aimed)
+	if g.foe.name != facing:
+		# You turned to the other one. Nobody walked anywhere.
+		var was: Vector2 = _drawn.foe
+		_drawn.foe = _drawn.get("flank", was)
+		_drawn.flank = was
 	_shove = {"at": Time.get_ticks_msec(), "you": to.normalized() if m.group == "Strike" else Vector2.ZERO,
 		"foe": g.foe.harm != before[1], "hurt": g.you.harm != before[0]}
 	_group = ""
@@ -109,6 +115,8 @@ func _process(delta: float) -> void:
 		return
 	var there := Art.spots(g)
 	for who in there:
+		if not _drawn.has(who):
+			_drawn[who] = there[who]
 		if _drawn[who] != there[who]:
 			_drawn[who] = _drawn[who].move_toward(there[who], WALK * (2.2 if g.squares else 1.0) * delta)
 			_wait = 0
@@ -186,7 +194,12 @@ func _go(going: Vector2) -> void:
 	var to: Vector2 = g.spot(g.you) + going
 	if to == g.spot(g.foe):
 		return _tab("Strike" if "Strike" in _open_groups(all) else "")
-	var steps := all.filter(func(m): return m.has("to") and m.to == going)
+	if g.flank != null and to == g.feet.flank:
+		var turn = g._find(all, "pivot")
+		if turn != null:
+			_choose(turn)
+		return
+	var steps := all.filter(func(m): return m.has("to") and m.to == going and not m.get("point", false))
 	if steps.is_empty() and g.vacant(to):
 		steps = all.filter(func(m): return m.k == "stand")
 		if steps.is_empty():
@@ -201,6 +214,8 @@ func _go(going: Vector2) -> void:
 func _posed() -> Dictionary:
 	# Whole pixels keep the sprites sharp as they walk.
 	var out := {"you": _drawn.you.round(), "foe": _drawn.foe.round()}
+	if g.flank != null:
+		out.flank = _drawn.get("flank", Art.spots(g).flank).round()
 	if _shove.is_empty():
 		return out
 	var ms: float = Time.get_ticks_msec() - _shove.at
@@ -292,7 +307,7 @@ func _trained() -> void:
 	var body: VBoxContainer = app.open_modal("Trained attacks", 620)
 	for a in [g.you, g.foe]:
 		var mine := is_same(a, g.you)
-		var weapon: String = a.weap["R arm"]
+		var weapon: String = a.weap[g.main_arm(a)]
 		body.add_child(Kit.text("You" if mine else a.name, 20, Kit.TEAL if mine else Kit.RED))
 		for id in [weapon, "grapple"]:
 			var now: int = g.skill(a, id)
@@ -324,9 +339,11 @@ func _icon(a) -> void:
 		lines[0] += " · Shield " + str(a.shield) + "%"
 	if g.expert:
 		lines.append("Blood %d%% · Tired %d%%" % [D.jround(a.blood), D.jround(a.fat)])
-		lines.append(", ".join((D.ARMS + D.LEGS).map(func(p): return D.cap(D.full(p)) + " tired %d%%" % D.jround(a.load[p]))))
+		lines.append(", ".join((D.ARMS + D.LEGS).map(func(p): return D.cap(D.full(p)) + " tired %d%%" % D.jround(a.load[p]))) + (", Torso tired %d%%" % D.jround(a.load.get("ribs", 0.0)) if g.squares else ""))
 	if g.condition(a) != "":
 		lines.append(g.condition(a))
+	if not mine and g.Rivals.of(a):
+		lines.append(" ".join(g.Rivals.known(g.Rivals.of(a))))
 	var targets := []
 	if not mine and not g.finished():
 		targets = _targets().map(func(m): return m.q)
@@ -350,25 +367,38 @@ func _icon(a) -> void:
 	figure.offset_top = 8
 	if not g.expert:
 		return
-	var tired := Kit.tag("%d%%" % D.jround(a.fat), 24, Kit.RED if a.fat >= 70 else Color("f0c57d") if a.fat >= 35 else Kit.MINT)
-	# A dark plate keeps it readable over the bricks.
+	var lost: float = 100 - a.blood
+	var rate: int = g.loss(a)
+	var rows := Kit.column(3)
+	rows.name = "Stats" + ("You" if mine else "Foe")
+	for x in [["Pain", a.pain, 65, 35, "At 100% they pass out."],
+			["Bled", lost, 40, 18, "Blood lost. At 65%% they pass out. %s" % ("Losing %d%% every 100 ticks." % rate if rate else "Nothing is bleeding.")],
+			["Tired", a.fat, 70, 35, "Fatigue of the whole body. Dark limbs are tired themselves."]]:
+		rows.add_child(_stat(x[0], x[1], x[2], x[3], x[4].replace("they pass", "you pass") if mine else x[4], mine))
+	_stage.add_child(rows)
+	rows.anchor_left = figure.anchor_left
+	rows.anchor_right = figure.anchor_right
+	rows.offset_left = wide + 16 if mine else -wide - 16
+	rows.offset_right = rows.offset_left
+	rows.grow_horizontal = GROW_DIRECTION_END if mine else GROW_DIRECTION_BEGIN
+	rows.offset_top = 8
+
+
+## One line beside a body. Higher is always worse. A dark plate keeps it readable over the bricks.
+func _stat(title: String, value: float, bad: int, fair: int, tip: String, mine: bool) -> Label:
+	var x := Kit.tag("%s %d%%" % [title, clampi(D.jround(value), 0, 100)], 18, Kit.RED if value >= bad else Color("f0c57d") if value >= fair else Kit.MINT)
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = Color("1d1a24")
-	plate.content_margin_left = 7
-	plate.content_margin_right = 5
+	plate.content_margin_left = 6
+	plate.content_margin_right = 4
 	plate.content_margin_top = 1
 	plate.content_margin_bottom = 1
-	tired.add_theme_stylebox_override("normal", plate)
-	tired.name = "Tired" + ("You" if mine else "Foe")
-	tired.tooltip_text = "Fatigue of the whole body. Dark limbs are tired themselves."
-	tired.mouse_filter = MOUSE_FILTER_PASS
-	_stage.add_child(tired)
-	tired.anchor_left = figure.anchor_left
-	tired.anchor_right = figure.anchor_right
-	tired.offset_left = wide + 18 if mine else -wide - 18
-	tired.offset_right = tired.offset_left
-	tired.grow_horizontal = GROW_DIRECTION_END if mine else GROW_DIRECTION_BEGIN
-	tired.offset_top = 12
+	x.add_theme_stylebox_override("normal", plate)
+	x.name = title
+	x.tooltip_text = tip
+	x.mouse_filter = MOUSE_FILTER_PASS
+	x.size_flags_horizontal = SIZE_SHRINK_BEGIN if mine else SIZE_SHRINK_END
+	return x
 
 
 # ── Timing ──────────────────────────────────────────────────────
@@ -392,7 +422,8 @@ func _timing() -> Control:
 		var side_bar := TimeBar.new(Color("df9ede"))
 		side_bar.set_times(g.flank.next - g.t, 0)
 		var turn = g._find(g.moves(g.you, g.foe), "pivot")
-		var words: Control = Kit.text(g.flank.name + " attacks from the side" + (" in " + D.ticks(g.flank.next - g.t) if g.expert else "") + ".", 16, Color("e9b8e8"))
+		var near: bool = g._gap(g.feet.flank, g.feet.you) <= 1
+		var words: Control = Kit.text(g.flank.name + (" attacks" if near else " comes closer") + (" in " + D.ticks(g.flank.next - g.t) if g.expert else "") + ".", 16, Color("e9b8e8"))
 		if turn != null:
 			words = Kit.row([words, Kit.small_button("Turn to face " + g.flank.name, _choose.bind(turn), 13)])
 			words.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -403,6 +434,8 @@ func _timing() -> Control:
 func _intent() -> String:
 	var m = g.foe.act
 	var who: String = g.foe.name
+	if g.plea() != "":
+		return "[b]" + g.plea() + "[/b]" + (" They wait " + D.ticks(g.foe.next - g.t) + " for an answer." if g.expert else "")
 	if not g.expert:
 		return who + (" is recovering." if m == null else " shifts their weight, preparing to act.")
 	if m == null and g.squares and g.foe.open > g.t:
@@ -410,8 +443,8 @@ func _intent() -> String:
 	if m == null:
 		return who + " needs " + D.ticks(g.foe.next - g.t) + " to recover."
 	if m.k == "plant":
-		return (who + "’s spear is knocked aside. " if g.foe.wide > g.t else who + " is bracing their spear. " if m.ready > g.t else who + " has their spear braced. ") \
-			+ D.ticks(m.at - g.t) + " until contact or release."
+		return (who + "’s spear is knocked aside. " if g.foe.wide > g.t else who + " is bracing their spear. " if m.ready > g.t else who + " has their spear braced and will strike if you come within two squares. ") \
+			+ "They can hold it for " + D.ticks(m.at - g.t) + "."
 	return who + " will [b]" + m.get("shown", m.verb) + "[/b] in " + D.ticks(m.at - g.t) + "."
 
 
@@ -480,11 +513,11 @@ func _opening() -> String:
 		"legs": return "Catch " + who + "’s right leg and take them down. Follow the gold moves for a kneebar, or choose an ankle lock under Grapple."
 		"arms": return "You are on top. Follow the gold moves to trap " + who + "’s right arm, then use an armbar. Watch the elbow injury and their grip."
 		"throws": return "You hold " + who + "’s right arm. Follow the gold moves to pull them off balance, throw them and pin them."
-	var weapon: String = g.foe.weap["R arm"]
-	if g.squares and weapon != "" and g.foe.gear.get("R arm") != null:
-		weapon = g.Arms.material(g.foe.gear["R arm"]).name.to_lower() + " " + weapon
+	var weapon: String = g.foe.weap[g.main_arm(g.foe)]
+	if g.squares and weapon != "" and g.foe.gear.get(g.main_arm(g.foe)) != null:
+		weapon = g.Arms.material(g.foe.gear[g.main_arm(g.foe)]).name.to_lower() + " " + weapon
 	return "You wear teal. " + (who + " draws " + ("an " if weapon[0] in "aio" else "a ") + weapon if weapon != "" else who + " is unarmed") + ". " \
-		+ ("Follow the gold moves to disarm them." if g.mode == "disarm" else "")
+		+ ("They are left-handed. " if g.main_arm(g.foe) == "L arm" else "") + ("Follow the gold moves to disarm them." if g.mode == "disarm" else "")
 
 
 func _logbook() -> void:
@@ -503,8 +536,8 @@ func _ending(actions: VBoxContainer) -> void:
 	if app.bout != null:
 		if lost == "" and app.career.data.wins == 7:
 			title = "Arena champion"
-		cause += "You keep your rank and earn an appearance fee." if lost != "" else "The purse is yours."
-		choices.append(Kit.primary("Collect " + str(6 if lost != "" else app.bout.enemy.prize) + " silver", app.collect_purse))
+		cause += "You keep your rank and earn an appearance fee." if lost != "" else "You refused the surrender, and the crowd pays extra for it." if g.wits.get("refused", false) else "The purse is yours."
+		choices.append(Kit.primary("Collect " + str(app.Career.purse(app.bout.enemy, lost == "", g.wits.get("refused", false))) + " silver", app.collect_purse))
 	else:
 		choices.append(Kit.primary("Rematch", app.start_duel.bind(g.mode)))
 		choices.append(Kit.button("Change build", app.show_setup.bind(false)))
@@ -707,7 +740,8 @@ func _odds_note(m: Dictionary) -> String:
 
 ## What armor, a wall or a weapon does to a move, in a word.
 func _hindered(m: Dictionary) -> String:
-	return "They move first" if m.has("late") else "No room to swing" if m.get("cramped", false) else "Armor" if m.get("through", 1.0) < 0.6 else "Their weapon" if m.get("danger", 0) >= 15 else ""
+	return "They move first" if m.has("late") else "No room to swing" if m.get("cramped", false) else "Armor" if m.get("through", 1.0) < 0.6 else "Their weapon" if m.get("danger", 0) >= 15 \
+		else "Weaker hand" if m.get("off", false) else "Heavy blow" if m.get("outweighed", 0) >= 12 else "Bad footing" if m.has("under") else "Bad leg" if m.get("lame", false) else "Backswing" if m.get("flow", 1.0) > 1.1 else ""
 
 
 func _details(m: Dictionary) -> String:
@@ -730,20 +764,60 @@ func _follow_note(m: Dictionary) -> String:
 	if not g.squares or g.locked() or not g._aimed(m):
 		return ""
 	if m.has("late"):
-		return "They will have moved by then. You follow, which costs %d points of chance and some force. Already counted.\n" % m.late
+		return "They will have moved by then. You follow, which costs %d points of control and some force. Already counted.\n" % m.late
 	if g.foe.act == null and g.foe.next + 14 <= g.t + m.w:
-		return "Slow enough for them to step away. You would follow, at a cost of %d points of chance.\n" % g.follow_cost(g.you, m)
+		return "Slow enough for them to step away. You would follow, at a cost of %d points of control.\n" % g.follow_cost(g.you, m)
 	return ""
 
 
 func _plain_details(m: Dictionary) -> String:
+	if m.k == "plant":
+		return "Holds for %s. Strikes whoever comes within two squares in front of you, and stops them if it lands.\n" % D.ticks(g.BRACED) + _basic_details(m)
+	if m.get("point", false):
+		return "Your spear is braced for %s as soon as you have stepped.\n" % D.ticks(g.BEHIND_POINT) + _basic_details(m)
 	if g.squares and m.k == "bite" and m.q.contains("hand") and g.foe.weap[m.q[0] + " arm"] != "":
 		return "A bitten hand drops its weapon about %d%% of the time.\n" % g.let_go(g.foe) + _basic_details(m)
 	return _basic_details(m)
 
 
+## What bodies in motion do to a move: pace, footing, and where weapons are.
+func _motion_note(m: Dictionary) -> String:
+	if not g.squares:
+		return ""
+	var out := []
+	if m.get("off", false):
+		out.append("Your weaker hand is slower, less accurate and hits with less force." + (" Only half your skill counts." if g.you.weap.get(m.p, "") != "" else ""))
+	if m.get("flow", 1.0) > 1.1:
+		out.append("Your weapon is on the wrong side and has to come back first.")
+	elif m.get("flow", 1.0) < 0.85:
+		out.append("Carries straight on from your last swing.")
+	if m.get("side", 0) != 0:
+		out.append("Their weapon is %s: %+d points of control." % ["away from this side" if m.side > 0 else "covering this side", m.side])
+	var others: Array = g.elsewhere(m)
+	if others:
+		out.append("If it strays, it may land on: " + ", ".join(others.slice(0, 4).map(func(x): return "%s %d%%" % x)) + ".")
+	if m.get("tilt", 0) != 0:
+		out.append("Weight, footing and the way they are moving: %+d points of chance." % m.tilt)
+	if m.get("rushed", 0) > 0:
+		out.append("You are still moving: −%d points of chance." % m.rushed)
+	if m.get("outweighed", 0) > 0:
+		out.append("The blow is heavy for what you are holding: −%d points of chance." % m.outweighed)
+	if m.has("under"):
+		out.append(("There is blood on that square." if m.under == "blood" else "There is a " + m.under + " underfoot there.") + " A slip can put you on the ground.")
+	if m.get("lame", false):
+		out.append("Toward your bad leg, so it is slower.")
+	if m.k == "shove":
+		var force: float = g.shove_force(g.you, g.foe, m.power)
+		out.append("They are too heavy or too steady to move from here." if force < 0.5 else "Hard enough to throw them two squares." if force >= 1.35 else "Hard enough to move them a square.")
+	if m.group == "Strike" and g.carry(g.you, m.k, m.p) >= g.STUMBLE:
+		out.append("A miss will carry you a square past them.")
+	if g.sore(g.you, m):
+		out.append("Your hurt ribs will make this painful.")
+	return "\n".join(out) + ("\n" if out else "")
+
+
 func _basic_details(m: Dictionary) -> String:
-	return _follow_note(m) + _odds_note(m) + ("\n" + D.ticks(m.w) + " to act, then " + D.ticks(m.r) + " to recover.\n" + g.effort_text(m) + "." if g.expert else "")
+	return _motion_note(m) + _follow_note(m) + _odds_note(m) + ("\n" + D.ticks(m.w) + " to act, then " + D.ticks(m.r) + " to recover.\n" + g.effort_text(m) + "." if g.expert else "")
 
 
 ## A blow's name alone, for when the target is already chosen above the cards.
@@ -798,6 +872,8 @@ func _move_card(i: int) -> Control:
 		notes.append(Kit.text(D.ticks(m.w) + (", " + order if order != "" else ""), 14, Kit.MINT if order.begins_with("before") else Color("e0a088") if order != "" else Kit.MUTED))
 	if _hindered(m) != "":
 		notes.append(Kit.tag(_hindered(m), 14, Color("ffb185")))
+	elif m.get("flow", 1.0) < 0.85:
+		notes.append(Kit.tag("Flows on", 14, Kit.MINT))
 	elif g.you.load.get(m.p, 0.0) + m.use >= 85:
 		notes.append(Kit.tag("Exhausting", 14, Color("ffb185")))
 	elif m.power <= 70 and m.group == "Strike":
@@ -834,7 +910,7 @@ func _inspect(a) -> void:
 		["Fatigue cost from blood loss", "×%.2f" % g.blood_cost(a)], ["Pain", str(mini(100, a.pain)) + " of 100"],
 		["Coat padding left", str(D.jround(a.coat * 100)) + "%"]])
 	if g.squares:
-		_facts(left, [["Weight carried", "%.1f kilograms" % g.burden(a)], ["Skill with this weapon", str(g._hand_skill(a))], ["Grappling skill", "%d%%" % D.jround(g.grappling(a) * 100)]])
+		_facts(left, [["Stronger hand", "Left" if g.main_arm(a) == "L arm" else "Right"], ["Weight carried", "%.1f kilograms" % g.burden(a)], ["Skill with this weapon", str(g._hand_skill(a))], ["Grappling skill", "%d%%" % D.jround(g.grappling(a) * 100)]])
 		for p in D.ARMS:
 			var held = g.held(a, p)
 			if held != null:
@@ -860,6 +936,8 @@ func _inspect(a) -> void:
 	for p in D.LEGS:
 		var f: Dictionary = g.ability(a, p)
 		right.add_child(Kit.rich("[b]%s[/b]\nSupport %d%% · Feeling %d%% · Fatigue %d%%" % [D.cap(D.full(p)), f.drive, f.feel, D.jround(a.load[p])]))
+	if g.squares:
+		right.add_child(Kit.rich("[b]Torso[/b]\nFatigue %d%%" % D.jround(a.load.get("ribs", 0.0))))
 	right.add_child(Kit.text("Jaw fatigue %d%%" % D.jround(a.load.jaw)))
 	right.add_child(Kit.heading("Anatomy"))
 	for q in D.PARTS:

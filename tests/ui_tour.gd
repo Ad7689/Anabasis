@@ -119,7 +119,6 @@ func remove_saves() -> void:
 
 ## A career bout on squares, by keys alone.
 func squares() -> void:
-	main.set_squares(true)
 	main.show_camp()
 	await settle()
 	await shot("30_arena_squares", true)
@@ -129,6 +128,21 @@ func squares() -> void:
 	var b = main._bout
 	check(g.squares and b.g == g, "the arena uses squares")
 	await shot("31_squares", true)
+	# A surrender leads the cards and can be refused, taken back and accepted.
+	var before_plea: Dictionary = g.snapshot()
+	g.foe.act = null
+	g.foe.build.who.temper = "early"
+	g.commit(g.foe, {"k": "yield", "lie": false})
+	b.render()
+	check(b._shown[0].k == "accept" and b._intent().contains(g.plea()), "the plea is on screen")
+	await shot("31b_plea", true)
+	await key(KEY_1)
+	check(g.finished() and g.out(g.you) == "", "accepting wins")
+	await shot("31c_spared", true)
+	await key(KEY_BACKSPACE)
+	check(not g.finished(), "accepting can be taken back")
+	g.restore(before_plea)
+	b.render()
 	var fresh := var_to_str(g.snapshot())
 	g.feet.you = Vector2(-2, 3)
 	b.render()
@@ -180,7 +194,6 @@ func squares() -> void:
 		await key(KEY_BACKSPACE)
 	check(g.feet.foe == Vector2(5, 3) and fresh.contains("facing"), "going back returns her to her square")
 	main.withdraw()
-	main.set_squares(false)
 	await settle()
 
 
@@ -195,7 +208,6 @@ func tour() -> void:
 	main._setup.lab_path = "user://ui_tour_lab.json"
 	main.prefs_path = "user://ui_tour_style.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.prefs_path))
-	main.set_squares(false)
 	await shot("01_roster", true)
 	if folder != "":
 		# A picture that was let go too early draws as a solid white block.
@@ -211,26 +223,27 @@ func tour() -> void:
 	check(main.career.data.weapon == "dagger", "bought a dagger")
 	main._camp.Career.purchase(main.career.data, 3)
 	await press("Body"); await shot("04_train"); await press("Skills"); await shot("04_skills", true)
-	await press("Arena"); await press("Fight Iva"); await shot("05_bout", true)
+	await press("Arena"); await press("Fight " + main.career.rival(main.career.data).name); await shot("05_bout", true)
 
 	var g = main.duel
 	var b = main._bout
-	check(b._shown.size() == 4, "full control shows the moves")
+	check(b._shown.size() in [2, 3, 4], "full control shows the moves")
 	for x in b._open_groups(g.moves(g.you, g.foe)):
 		b._tab(x)
 		await shot("06_tab_" + (x if x else "Suggested"), true)
 	b._tab("")
 	await settle()
 	var started := var_to_str(g.snapshot())
-	await key(KEY_E)
-	check(b._group == "Strike", "E opens the next tab")
-	await key(KEY_Q)
+	await key(KEY_G)
+	check(b._group != "", "G opens the next tab")
+	b._tab("")
+	await settle()
 	g.you.load["L arm"] = 95.0
 	check(b._grip_warning({"k": "cradle", "p": "L arm", "use": 9}).contains("too tired"), "an exhausted hand gets a warning")
 	g.you.load["L arm"] = 0.0
 	check(b._grip_warning({"k": "cradle", "p": "L arm", "use": 9}) == "", "a fresh hand does not")
 	check(b.find_children("Icon*", "", true, false).size() == 2, "both bodies are shown")
-	check(b.find_child("TiredYou", true, false).text == "%d%%" % roundi(g.you.fat), "fatigue is a number beside the body")
+	check(["Pain", "Bled", "Tired"].all(func(x): return b.find_child("StatsFoe", true, false).find_child(x, true, false) != null) and b.find_child("StatsYou", true, false).find_child("Tired", true, false).text == "Tired %d%%" % roundi(g.you.fat), "pain, bleeding and tiredness are beside each body")
 	await from_menu("Exact numbers"); await press("Resume"); await shot("07_hidden_odds", true); await from_menu("Exact numbers"); await press("Resume")
 	await from_menu("Inspect"); await press("Head"); await shot("08_inspect")
 	await key(KEY_1)
@@ -324,7 +337,6 @@ func tour() -> void:
 	await press("Body"); await press("Train a day"); await shot("44_body", true)
 	check(main.career.data.days == 0, "or the body")
 	main.career.data.wins = 1
-	main.set_squares(true)
 	main.career.data.coins = 300
 	await press("Smith"); await shot("46_smith", true)
 	var piece: Dictionary = main.career.rack(main.career.data)[1]
@@ -345,7 +357,7 @@ func tour() -> void:
 	await press("Arena"); await shot("49_arena_squares", true)
 	main.career.data.wins = 7
 	main.show_camp()
-	await press("Fight Sarna")
+	await press("Fight " + main.career.rival(main.career.data).name)
 	main._bout._inspect(main.duel.foe); await shot("50_inspect_armor"); await press("Close")
 	for i in 14:
 		if main.duel == null or main.duel.finished():
@@ -357,9 +369,9 @@ func tour() -> void:
 	main.career.data.wins = 1
 	main.show_camp()
 	await settle()
-	await press("Fight Tavra")
+	await press("Fight " + main.career.rival(main.career.data).name)
 	await from_menu("Trained attacks"); await shot("45_bout_techniques"); await press("Close")
-	main.withdraw(); main.set_squares(false)
+	main.withdraw()
 	await settle()
 	await press("Start over"); await press("Start over")
 	await press("Enter the arena")

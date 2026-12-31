@@ -90,7 +90,11 @@ static func tile(col: float, row: float) -> Vector2:
 
 ## Where both fighters stand.
 static func spots(g) -> Dictionary:
-	return {"you": tile(g.feet.you.x, g.feet.you.y), "foe": tile(g.feet.foe.x, g.feet.foe.y)}
+	var out := {"you": tile(g.feet.you.x, g.feet.you.y), "foe": tile(g.feet.foe.x, g.feet.foe.y)}
+	if g.flank != null:
+		var third: Vector2 = g._tile(g.flank)
+		out.flank = tile(third.x, third.y)
+	return out
 
 
 static func _beat(rate: float) -> int:
@@ -331,7 +335,9 @@ static func scene(c, g, at: Dictionary) -> void:
 		# Whoever stands nearer the viewer is drawn last.
 		actors.reverse()
 	if g.flank != null:
-		actors.append([g.flank, here + g._across() * TILE, left, PLUM])
+		actors.append([g.flank, at.flank, here.x < at.flank.x, PLUM])
+		if at.flank.y < maxf(here.y, there.y):
+			actors.push_front(actors.pop_back())
 	for x in actors:
 		_fighter(c, g, x[0], x[1], x[2], x[3])
 
@@ -366,6 +372,11 @@ static func _weapon(image: Image, w: String, hand: Vector2, angle: float) -> voi
 					put.call(i, j, "ffffff" if i == 8 and j == 0 else "bccbe0" if j < 1 else "8496b4" if i > 6 else "565c80")
 			for v in [[10, 0], [7.5, -2], [7.5, 3]]:
 				put.call(v[0], v[1], "f4f6ff")
+		"stool leg":
+			for i in range(-2, 9):
+				put.call(i, 0, "b47850" if i % 3 else "84504e")
+				if i > 3:
+					put.call(i, 1, "84504e")
 		"spear":
 			for i in range(-5, 11):
 				put.call(i, 0, "b47850" if i % 4 else "e4b47c")
@@ -420,6 +431,11 @@ static func _hand(g, a, p: String, near: bool, flat: bool) -> Array:
 		hand = Vector2(-2, 10)
 	elif weapon == "spear" and g.ready_point(a):
 		angle = 1.2
+	elif g.squares and g.lies(a, p) != 0:
+		# Drawn back on its own side, or carried across the body by the last swing.
+		var own: bool = g.lies(a, p) == (1 if p == "R arm" else -1)
+		hand = Vector2(-1, 9) if own else Vector2(13, 10)
+		angle = -0.8 if own else 1.3
 	return [hand, angle]
 
 
@@ -427,7 +443,7 @@ static func _hand(g, a, p: String, near: bool, flat: bool) -> Array:
 ## right, then mirrored. That puts the right arm nearest the viewer when facing
 ## right and the left arm nearest when facing left, as in life.
 static func _fighter(c, g, a, at: Vector2, mirrored: bool, cloth: Array) -> void:
-	var beaten: bool = g.out(a) != ""
+	var beaten: bool = g.out(a) not in ["", "spared after yielding"]
 	var above: bool = is_same(g.top_fighter, a)
 	var flat: bool = beaten or ((a.down or g.top_fighter != null) and not above)
 	var who: int = absi(hash(a.name))
@@ -443,7 +459,7 @@ static func _fighter(c, g, a, at: Vector2, mirrored: bool, cloth: Array) -> void
 		"hands": [_hand(g, a, near, true, flat), _hand(g, a, far, false, flat)], "weap": a.weap.duplicate(),
 		"works": [g.ok(a, near), g.ok(a, far)], "legs": [g.broken(a, "R leg"), g.broken(a, "L leg")],
 		"blood": mini(5, int(a.harm.ribs * 1.5)), "head": a.harm.head >= 1, "blind": a.blind > g.t,
-		"shield": g.shielded(a)}
+		"shield": g.off_arm(a) if g.shielded(a) else ""}
 	if not _frames.has(shape):
 		if _frames.size() > 500:
 			_frames.clear()
@@ -478,7 +494,7 @@ static func _draw_fighter(s: Dictionary) -> ImageTexture:
 		_weapon(image, s.weap[p], hand, s.hands[i][1])
 		for v in [[0, 0, "h"], [0, 1, "q"], [-1, 0, "r"]]:
 			_dot(image, hand.x + v[0], hand.y + v[1], tones[v[2]] if works else hurt[1])
-		if p == "L arm" and s.shield:
+		if p == s.shield:
 			_plot(image, [".454.", "45U33", "4UgU3", "43U32", ".332."], tones, int(hand.x) - 2, int(hand.y) - 2)
 	arm.call(1)
 	if s.style == 0 and s.suit < 2:
@@ -656,7 +672,7 @@ static func _pose_extra(mirrored: bool, cloth: Array, look: int, weapon: String,
 		"skin": SKIN[look % 3], "hair": HAIR[look], "style": look % 3, "eye": "2ec8e0" if look == 0 else EYES[look - 1], "suit": suit,
 		"breath": 0, "hands": [[Vector2(0, 11), 0.0] if mirrored else armed, armed if mirrored else [Vector2(9, 10), 0.0]],
 		"weap": held, "works": [true, true], "legs": [false, false], "blood": 0, "head": false, "blind": false,
-		"shield": false})
+		"shield": ""})
 
 
 ## The arena at dusk above the camp screens, 240 by 52. Wide windows crop the

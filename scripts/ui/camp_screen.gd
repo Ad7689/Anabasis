@@ -75,7 +75,7 @@ static func _tall(c: Control) -> Control:
 ## Everything a new fighter is made of, on one page.
 func _roster(change := {}) -> void:
 	if _draft.is_empty():
-		_draft = {"frame": "Average", "weapon": "sabre", "spent": [0, 0, 0, 0, 0, 0, 0, 0], "skill": {"sabre": 3, "grapple": 1}}
+		_draft = {"frame": "Average", "weapon": "sabre", "hand": 0, "spent": [0, 0, 0, 0, 0, 0, 0, 0], "skill": {"sabre": 3, "grapple": 1}}
 	if change.has("weapon") and change.weapon != _draft.weapon:
 		# Practice goes along with the weapon.
 		var moved: Dictionary = _draft.skill.duplicate()
@@ -92,7 +92,7 @@ func _roster(change := {}) -> void:
 	var levels := {}
 	for id in d.skill:
 		levels[id] = d.skill[id] * Career.LOT
-	var made := Career.create(d.frame, d.weapon, d.spent, levels)
+	var made := Career.create(d.frame, d.weapon, d.spent, levels, d.hand)
 	var begin := Kit.primary("Enter the arena", func():
 		app.career.data = made
 		app.career.save()
@@ -117,6 +117,9 @@ func _roster(change := {}) -> void:
 		weapons.append(_choice(face, {"weapon": w}, w == d.weapon, 6))
 	first.add_child(Kit.grid(weapons, 3, 6))
 	first.add_child(Kit.text(D.WEAPONS[d.weapon][1] + " Leaves " + str(made.coins) + " silver.", 14, Kit.MUTED))
+	first.add_child(Kit.label("Stronger hand"))
+	first.add_child(Kit.grid(["Right", "Left"].map(func(x): return Kit.plain(Kit.button(x, _roster.bind({"hand": int(x == "Left")}), 13, int(x == "Left") == d.hand))), 2, 5))
+	first.add_child(Kit.text("The other hand is slower, weaker and less accurate, and knows half as much.", 14, Kit.MUTED))
 
 	var second := Kit.column(5)
 	second.add_child(Kit.label("Body"))
@@ -260,16 +263,15 @@ func _arena(c: Dictionary) -> void:
 		Kit.tag("Purse " + str(e.prize) + " silver", 16, Color("ffd288"))]))
 	var words := Kit.column(12)
 	words.add_child(Kit.heading(e.name + ", " + e.title, 32))
-	words.add_child(Kit.text(e.frame + " · " + str(e.build.body[D.WEIGHT]) + " kilograms · " + _kit_line(e.weapon, e.build.armor, e.build.shield, e.build.make if app.squares_on() else {}), 16, Kit.MUTED))
-	words.add_child(Kit.text(e.note, 17))
-	if app.squares_on():
-		for id in [e.weapon, "grapple"]:
-			var now: int = e.build.skill[id]
-			var known: Array = Fencing.ladder(id).filter(func(x): return x[0] <= now and x[0] > 0).map(func(x): return x[1])
-			words.add_child(Kit.text(Fencing.title(id) + " " + str(now) + (": " + ", ".join(known) if known else ""), 15, Color("ffda98")))
+	words.add_child(Kit.text(e.frame + " · " + str(e.build.body[D.WEIGHT]) + " kilograms · " + _kit_line(e.weapon, e.build.armor, e.build.shield, e.build.make), 16, Kit.MUTED))
+	words.add_child(Kit.text(e.known[0] + (" Left-handed." if e.build.hand else ""), 17))
+	words.add_child(Kit.text(e.known[1] + " " + e.known[2], 17, Kit.MINT))
+	for id in [e.weapon, "grapple"]:
+		var now: int = e.build.skill[id]
+		var known: Array = Fencing.ladder(id).filter(func(x): return x[0] <= now and x[0] > 0).map(func(x): return x[1])
+		words.add_child(Kit.text(Fencing.title(id) + " " + str(now) + (": " + ", ".join(known) if known else ""), 15, Color("ffda98")))
 	v.add_child(Kit.row([_picture(e.weapon, 5), words], 18))
 	v.add_child(_tall(Control.new()))
-	v.add_child(Kit.check("Fight on squares. The original rules ignore skill, and every weapon is plain steel.", app.squares_on(), app.set_squares))
 	v.add_child(Kit.primary("Fight " + e.name, app.start_career_bout))
 	_page.add_child(_tall(Kit.panel(v, Color("222225"), Color("494341"), 20)))
 	_page.add_child(Kit.text("Defeat pays 6 silver. You keep your gear and retry the same opponent. Health and equipment recover between bouts.", 14, Kit.MUTED))
@@ -291,7 +293,7 @@ func _sale(title: String, detail: String, desc: String, action: String, enabled:
 
 func _shop(c: Dictionary) -> void:
 	_page.add_child(Kit.text("Buying an item equips it. Switch owned gear for free.", 14, Kit.MUTED))
-	for kind in [["weapon", "Weapon"], ["armor", "Armor"], ["shield", "Left hand"]]:
+	for kind in [["weapon", "Weapon"], ["armor", "Armor"], ["shield", "Weaker hand"]]:
 		_page.add_child(Kit.label(kind[1]))
 		var cards := []
 		for j in D.STOCK.size():
@@ -300,7 +302,7 @@ func _shop(c: Dictionary) -> void:
 				continue
 			var active: bool = c[item[0]] == item[1] and (item[0] != "weapon" or c.make.is_empty())
 			var about: String = item[4]
-			if app.squares_on() and item[0] == "armor" and item[1] > 0:
+			if item[0] == "armor" and item[1] > 0:
 				about = ["Stops cuts to the torso and upper arms. 9 kilograms.", "Also guards the skull, neck, forearms and legs, but not the joints. 22 kilograms."][item[1] - 1]
 			cards.append(_sale(item[3], "", about, "Equipped" if active else "Equip" if c.owned[j] else str(item[2]) + " silver",
 				not active and (c.owned[j] or item[2] <= c.coins), func():
@@ -311,7 +313,7 @@ func _shop(c: Dictionary) -> void:
 
 
 func _smith(c: Dictionary) -> void:
-	_page.add_child(Kit.text("New pieces after every bout. Compared with plain steel, in fights on squares. Repairs are free.", 14, Kit.MUTED))
+	_page.add_child(Kit.text("New pieces after every bout. Compared with plain steel. Repairs are free.", 14, Kit.MUTED))
 	var sell := func(piece: Dictionary) -> Control:
 		var g = Arms.make(piece.w, piece.make)
 		var mine := Career.owns(c, piece)

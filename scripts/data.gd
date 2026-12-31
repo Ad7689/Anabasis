@@ -33,13 +33,13 @@ const SPECIAL := ["thrust", "stab", "blunt", "smash", "hook", "double"]
 const AIMABLE := ["cut", "heavy", "jab", "kick", "bite", "blunt", "smash", "stab", "thrust", "double"]
 
 const RANGES := ["Clinch", "Close quarters", "Sword reach", "Spear reach"]
-const REACH := {"spear": 3, "sabre": 2, "hatchet": 1, "mace": 1, "dagger": 1, "": 1}
+const REACH := {"spear": 3, "sabre": 2, "hatchet": 1, "mace": 1, "dagger": 1, "stool leg": 1, "": 1}
 
 ## Relative units tuned for duels. Motion and contact shape both matter.
 const PROFILES := {
 	"sabre": {"mass": 1.0, "contact": 1.0, "depth": 5.2}, "hatchet": {"mass": 1.34, "contact": 1.12, "depth": 5.8},
 	"mace": {"mass": 1.42, "contact": 1.65, "depth": 7.0}, "dagger": {"mass": 0.68, "contact": 0.36, "depth": 4.5},
-	"spear": {"mass": 1.2, "contact": 0.53, "depth": 5.0}, "": {"mass": 1.0, "contact": 1.0, "depth": 6.0},
+	"spear": {"mass": 1.2, "contact": 0.53, "depth": 5.0}, "stool leg": {"mass": 1.05, "contact": 1.7, "depth": 5.0}, "": {"mass": 1.0, "contact": 1.0, "depth": 6.0},
 }
 const BASE_FORCE := {"plant": 3.5, "elbow": 2.4, "jab": 1.0, "bite": 2.0, "cut": 3.0, "heavy": 5.0, "stool": 2.0, "kick": 2.0,
 	"blunt": 3.0, "smash": 5.0, "thrust": 3.0, "stab": 2.0, "double": 2.0}
@@ -60,7 +60,7 @@ const WEAPONS := {
 	"": ["Bare hands", "Two hands available for grabs and a fast double punch. No blade to lose."],
 }
 ## Centimeters and grams.
-const DIMENSIONS := {"sabre": [94, 1050], "dagger": [37, 410], "hatchet": [52, 970], "spear": [220, 1880], "mace": [64, 1320]}
+const DIMENSIONS := {"sabre": [94, 1050], "dagger": [37, 410], "hatchet": [52, 970], "spear": [220, 1880], "mace": [64, 1320], "stool leg": [48, 1700]}
 
 const PHYSIQUE := {
 	"Average": [175, 78, 20, 50, 50, 50, 50, 50, 50, 50, 50],
@@ -103,8 +103,8 @@ const STOCK := [
 	["armor", 0, 0, "Padded coat", "Light protection for the torso."],
 	["armor", 1, 49, "Mail shirt", "Guards torso and upper arms. Adds 12% effort."],
 	["armor", 2, 106, "Plate harness", "Also covers the thighs and skull. Adds 24% effort."],
-	["shield", 0, 0, "Free hand", "Leave your left hand free to grapple."],
-	["shield", 1, 30, "Round shield", "Raise it to block. Occupies your left hand."],
+	["shield", 0, 0, "Free hand", "Leave your weaker hand free to grapple."],
+	["shield", 1, 30, "Round shield", "Raise it to block. Occupies your weaker hand."],
 ]
 ## Name, body index, description. Saves refer to these by index, so only append.
 const LESSONS := [

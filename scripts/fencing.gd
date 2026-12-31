@@ -38,6 +38,11 @@ const FORMS := {
 }
 
 
+## Other things a spear teaches: pushing off with the shaft, and giving ground without lowering the point.
+const POLE := [[10, "Push off", "Shove them back with both hands on the shaft."],
+	[20, "Back behind the point", "Step back with the spear already braced. Anyone who follows walks onto it."]]
+
+
 static func title(skill: String) -> String:
 	return "Grappling" if skill == "grapple" else D.WEAPONS[skill][0]
 
@@ -57,7 +62,7 @@ static func ladder(skill: String) -> Array:
 	for id in FORMS:
 		if FORMS[id].with.has(skill):
 			out.append([FORMS[id].with[skill][0], FORMS[id].name, FORMS[id].text])
-	return D.sorted_by(out, func(x): return x[0], false)
+	return D.sorted_by(out + (POLE if skill == "spear" else []), func(x): return x[0], false)
 
 
 ## Names of what a skill opens, by the level it takes.
@@ -69,6 +74,8 @@ static func opens(skill: String) -> Dictionary:
 		if FORMS[id].with.has(skill):
 			var at: int = FORMS[id].with[skill][0]
 			out[at] = (out[at] + ", " if out.has(at) else "") + FORMS[id].name
+	for x in POLE if skill == "spear" else []:
+		out[x[0]] = (out[x[0]] + ", " if out.has(x[0]) else "") + x[1]
 	return out
 
 

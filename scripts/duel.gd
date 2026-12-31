@@ -391,7 +391,7 @@ func capacity(a, k: String, p: String, info) -> int:
 	if k in ["elbow", "shove", "guard"]:
 		return info.drive
 	if k == "double":
-		return mini(info.drive, ability(a, "L arm").drive)
+		return mini(info.drive, ability(a, off_arm(a)).drive)
 	if p in ARMS:
 		return mini(info.drive, info.grip)
 	return info.drive
@@ -425,7 +425,16 @@ func advancing(m) -> bool:
 
 
 func shielded(a) -> bool:
-	return a.shield > 0 and ok(a, "L arm")
+	return a.shield > 0 and ok(a, off_arm(a))
+
+
+## The stronger hand. The original rules only know right-handed fighters.
+func main_arm(_a) -> String:
+	return "R arm"
+
+
+func off_arm(a) -> String:
+	return "L arm" if main_arm(a) == "R arm" else "R arm"
 
 
 func other(a):
@@ -569,9 +578,9 @@ func moves(a, b, resolving := false) -> Array:
 	if is_same(a, you) and can_turn() and (resolving or foe.next > t + 5):
 		_add(c, "pivot", "Turn", foot, "", 5, 9, 5, 100, 49, "Footwork")
 	_bind_moves(c, free)
-	if shielded(a) and _hold(b, "q") != "L arm":
-		_add(c, "shield", "Shield", "L arm", "", 7, 42, 12, 100, 83 if b.act != null and b.act.group == "Strike" else 22, "Footwork")
-		_add(c, "discard", "Discard", "L arm", "", 4, 2, 0, 100, 1, "Gear")
+	if shielded(a) and _hold(b, "q") != off_arm(a):
+		_add(c, "shield", "Shield", off_arm(a), "", 7, 42, 12, 100, 83 if b.act != null and b.act.group == "Strike" else 22, "Footwork")
+		_add(c, "discard", "Discard", off_arm(a), "", 4, 2, 0, 100, 1, "Gear")
 	_add(c, "rest", "Catch breath", "", "", 32, 16, 0, 100, 2 + a.fat * 0.65 + a.load.values().max() * 0.24, "Footwork")
 	if b.hold != null:
 		_add(c, "escape", "Tear free", foot, "", 36, 14, 10, 84, 81, "Grapple")
@@ -606,7 +615,7 @@ func moves(a, b, resolving := false) -> Array:
 
 
 func _occupied(a, b, p: String) -> bool:
-	return (linked(a, b) and a.tie.p == p) or (shielded(a) and p == "L arm") or _hold(a, "p") == p or _hold(a, "extra") == p or _hold(b, "q") == p
+	return (linked(a, b) and a.tie.p == p) or (shielded(a) and p == off_arm(a)) or _hold(a, "p") == p or _hold(a, "extra") == p or _hold(b, "q") == p
 
 
 func _any_ok(a, list: Array) -> bool:
@@ -827,7 +836,7 @@ func _weapon_moves(c: Dictionary, w: String, p: String, q: String, base: int, fr
 			offer.call("hook", 29, 21, 15, 5, 83)
 		return
 	_add(c, "jab", side + ("pommel" if w != "" else "punch") + " at " + q, p, q, 21, 17, 14, base, 41)
-	if w == "" and p == "R arm" and free.size() == 2 and a.weap["L arm"] == "":
+	if w == "" and p == main_arm(a) and free.size() == 2 and a.weap[off_arm(a)] == "":
 		offer.call("double", 29, 22, 14, -3, 59)
 
 
@@ -1181,7 +1190,7 @@ func resolve(a, b) -> void:
 	m.power = mini(m.power, valid.power if valid != null else 100)
 	a.fat = minf(100, a.fat + m.spend)
 	if k == "double":
-		a.load["L arm"] = minf(100, a.load["L arm"] + m.use)
+		a.load[off_arm(a)] = minf(100, a.load[off_arm(a)] + m.use)
 	if p != "":
 		a.load[p] = minf(100, a.load[p] + m.use)
 	var msg := ""
@@ -1198,7 +1207,7 @@ func resolve(a, b) -> void:
 			ash = false
 		if k == "stool":
 			stool = false
-		if rand() * 100 >= valid.chance:
+		if not _lands(a, b, m, valid):
 			msg = _missed(a, b, k)
 		else:
 			success = true
@@ -1232,6 +1241,11 @@ func resolve(a, b) -> void:
 		msg += (" Limited leverage left only " if valid.support != "" else " The move lands at ") + str(m.power) + "%" + (" force." if valid.support != "" else ".")
 	_step(a, k if success else "")
 	_log(a.name, report(a, m.verb, success), msg)
+
+
+## The roll. A blow that lands can still end up somewhere else.
+func _lands(_a, _b, _m: Dictionary, valid: Dictionary) -> bool:
+	return rand() * 100 < valid.chance
 
 
 func _why_impossible(a, b, m: Dictionary) -> String:
@@ -1303,7 +1317,7 @@ func _landed(a, b, m: Dictionary) -> String:
 			return "The shield rises into place."
 		"discard":
 			a.shield = 0
-			return "The left hand is free."
+			return "The " + D.full(D.hand(off_arm(a))) + " is free."
 		"guard":
 			a.guard_arm = p
 			a.guard = a.next
@@ -1397,9 +1411,9 @@ func _hit(a, b, m: Dictionary) -> String:
 	if k == "plant":
 		strike = m.duplicate()
 		strike.k = "thrust"
-	if b.cover > t and d > 0 and shielded(b) and _hold(a, "q") != "L arm" and q not in LEGS:
+	if b.cover > t and d > 0 and shielded(b) and _hold(a, "q") != off_arm(b) and q not in LEGS:
 		b.shield = maxi(0, b.shield - int(ceil(n * 5 * m.power / 100)))
-		b.load["L arm"] = minf(100, b.load["L arm"] + 12)
+		b.load[off_arm(b)] = minf(100, b.load[off_arm(b)] + 12)
 		return msg + ("The shield catches the blow." if b.shield else "The shield splits under the blow.")
 	if b.build != null and b.build.get("armor", 0):
 		strike.landed = _impact_site(b, q, strike)

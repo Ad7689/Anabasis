@@ -83,6 +83,7 @@ var me
 var foe
 var order: Dictionary
 var all: Array
+var mercy = null            ## The move that accepts a surrender. Never part of a plan.
 
 
 ## What the player asks for.
@@ -119,7 +120,7 @@ static func goal_for(duel, part: String, now := "") -> Dictionary:
 ## What each direction does now. toward is a full plan, as from think(). away,
 ## around and hold are moves. Any of them is null when there is nothing to do.
 static func bumps(duel, wanted: Dictionary, mind: Dictionary) -> Dictionary:
-	var x = _reader(duel, wanted)
+	var x = reader(duel, wanted)
 	var every: Array = x.all
 	var out := {"away": x._first([["escape"] if x.foe.hold != null else [], ["stand", "crawl"], ["shrimp", "rise"], ["disengage"], ["release"], ["unwind"], ["back"]]),
 		"around": x._first(AROUND), "hold": x._hold_ground(), "toward": null}
@@ -133,37 +134,48 @@ static func bumps(duel, wanted: Dictionary, mind: Dictionary) -> Dictionary:
 ## Returns move, title, steps, at (the current step), why, aside and the new mind.
 ## who is the fighter to think for, the player unless given.
 static func think(duel, wanted: Dictionary, mind: Dictionary, who = null) -> Dictionary:
-	return _reader(duel, wanted, who)._think(mind.duplicate(true))
+	return reader(duel, wanted, who)._think(mind.duplicate(true))
 
 
 ## On squares a bump is always a blow or a grip, never a step. Empty when there is none.
 static func blow(duel, wanted: Dictionary, mind: Dictionary) -> Dictionary:
-	var x = _reader(duel, wanted)
+	var x = reader(duel, wanted)
 	x.all = x.all.filter(func(m): return m.k not in PASSIVE and m.k not in TRAVEL and m.group != "Gear")
 	return x._think(mind.duplicate(true)) if x.all else {}
 
 
 ## Moves that suit the style or serve the goal, best first, other than the plan's own.
 static func serving(duel, wanted: Dictionary) -> Array:
-	var x = _reader(duel, wanted)
+	return reader(duel, wanted).suited()
+
+
+func suited() -> Array:
 	var out := []
-	if x._reached(wanted.goal) == "":
-		for id in GOALS[wanted.goal][1]:
-			var route: Dictionary = x._route(id)
+	if _reached(order.goal) == "":
+		for id in GOALS[order.goal][1]:
+			var route: Dictionary = _route(id)
 			if route and route.moves:
-				out.append(x._best(route.moves))
-	var kinds: Array = SUITS.get(wanted.style, [])
-	out.append_array(D.sorted_by(x.all.filter(func(m): return m.k in kinds or m.get("form", "") in kinds), x._merit, true))
+				out.append(_best(route.moves))
+	var kinds: Array = SUITS.get(order.style, [])
+	out.append_array(D.sorted_by(all.filter(func(m): return m.k in kinds or m.get("form", "") in kinds), _merit, true))
 	return out
 
 
-static func _reader(duel, wanted: Dictionary, who = null):
+## think(), for a reader already made.
+func plan(mind: Dictionary) -> Dictionary:
+	return _think(mind.duplicate(true))
+
+
+static func reader(duel, wanted: Dictionary, who = null):
 	var x = new()
 	x.g = duel
 	x.me = duel.you if who == null else who
 	x.foe = duel.other(x.me)
 	x.order = wanted
 	x.all = duel.moves(x.me, x.foe)
+	x.mercy = duel._find(x.all, "accept")
+	if x.mercy != null:
+		x.all.erase(x.mercy)
 	return x
 
 
@@ -257,7 +269,7 @@ func _best_line(allowed: Array, mind: Dictionary) -> Dictionary:
 			continue
 		var m: Dictionary = _best(route.moves)
 		var pull := _pull(id)
-		var value: float = pull[0] + _merit(m) * 0.6 + route.at * 7 + TASTE.get(order.style, {}).get(id, 0)
+		var value: float = pull[0] + _merit(m) * 0.6 + route.at * 7 + TASTE.get(order.style, {}).get(id, 0) + order.get("taste", {}).get(id, 0)
 		if id == mind.line:
 			value += 20
 		# Every fight has its own leanings, so the same matchup does not always go the same way.
@@ -446,8 +458,8 @@ func _route(id: String) -> Dictionary:
 			if g.spear_hand(me) == "":
 				return {}
 			if g.d < 2:
-				return _step(0, _find(["back", "disengage"]))
-			if g.advancing(foe.act) and _find(["plant"]):
+				return _step(0, _find(["back", "disengage"]) + _find(["shove"]).filter(func(m): return m.get("shaft", false)))
+			if (g.advancing(foe.act) or (g.squares and g.apart() > 2 and (not me.recent or me.recent[0] != "plant"))) and _find(["plant"]):
 				return _step(1, _find(["plant"]))
 			return _step(2, _find(["thrust"]))
 		"counter":
@@ -511,6 +523,11 @@ func _strike(parts: Array, kinds := STRIKES) -> Dictionary:
 func _closer(want: int) -> Array:
 	if g.d <= want or g.touching():
 		return []
+	if g.squares and foe.act != null and foe.act.k == "plant" and g.apart() == 3 and absi(hash([g.fight_seed, g.t])) % 5:
+		# Someone sensible lets the point drop first.
+		var wait := _find(["around", "rest"])
+		if wait:
+			return wait
 	if g.ready_point(foe) and g.d == 2:
 		return _find(["beat", "careful"] if foe.act == null or foe.act.k != "plant" else ["beat"])
 	return _find(["close", "careful", "rush"])
