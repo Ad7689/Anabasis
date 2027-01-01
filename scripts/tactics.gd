@@ -105,10 +105,8 @@ static func skip(mind: Dictionary, line: String) -> Dictionary:
 	return next
 
 
-## The goal that goes for one part of her body. A second click on the head means the eyes.
-static func goal_for(duel, part: String, now := "") -> Dictionary:
-	if part == "head" and now in ["head", "eyes"]:
-		return {"goal": "eyes", "focus": ""}
+## The goal that goes for one part of their body.
+static func goal_for(duel, part: String) -> Dictionary:
 	if part.contains("hand") and duel.foe.weap[part[0] + " arm"] != "":
 		return {"goal": "disarm", "focus": ""}
 	if part in ["head", "ribs"]:
@@ -166,13 +164,13 @@ func plan(mind: Dictionary) -> Dictionary:
 	return _think(mind.duplicate(true))
 
 
-static func reader(duel, wanted: Dictionary, who = null):
+static func reader(duel, wanted: Dictionary, who = null, listed = null):
 	var x = new()
 	x.g = duel
 	x.me = duel.you if who == null else who
 	x.foe = duel.other(x.me)
 	x.order = wanted
-	x.all = duel.moves(x.me, x.foe)
+	x.all = duel.moves(x.me, x.foe) if listed == null else listed.duplicate()
 	x.mercy = duel._find(x.all, "accept")
 	if x.mercy != null:
 		x.all.erase(x.mercy)

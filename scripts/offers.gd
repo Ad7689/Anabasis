@@ -3,10 +3,11 @@
 ##
 ## Each card has a different job. The first uses an opening, or is the next step of
 ## the plan. Then come an answer to what the opponent is doing, the best other
-## blow, a way to change position and a heavy gamble, as far as each is any good.
+## blow, a hold or throw and a heavy gamble, as far as each is any good. Plain steps
+## and slips to the side are never offered: the movement keys are for going places.
 ## A move that would achieve nothing right now is left out, even if that
-## leaves fewer cards. A style or goal puts the plan first and fills the middle with moves
-## that serve it.
+## leaves fewer cards. A style fills the cards with its own kinds of move, and a
+## chosen body part keeps them to moves that go for it.
 
 const D = preload("res://scripts/data.gd")
 const Tactics = preload("res://scripts/tactics.gd")
@@ -14,23 +15,50 @@ const DEFENSE := ["parry", "evade", "shield", "guard", "back"]
 const COVER := ["parry", "evade", "shield", "guard", "brace"]
 const ESCAPES := ["escape", "bridge", "shrimp", "roll", "rise", "stand"]
 const HOLDS := ["grab", "cradle", "single", "pin", "reinforce", "drag", "duck", "hip", "shoulder", "sacrifice", "trip", "tackle", "strip", "beat", "bind", "wrench", "press", "feint", "ash", "shove"]
+## What each style reaches for, and how strongly. Trained forms have their own names,
+## and "pommel" is a blow with the other end of a weapon. Styles share as little as they can.
+const WAYS := {
+	"Press": {"heavy": 60, "smash": 60, "double": 60, "run": 60, "renew": 60, "beat": 50, "tackle": 45, "thrust": 35, "stab": 35, "blunt": 35, "cut": 30, "jab": 25},
+	"Counter": {"stop": 65, "glide": 65, "disengage": 60, "feint": 55, "draw": 55, "false": 55, "parry": 50, "evade": 50, "shield": 50, "bind": 50, "wrench": 50, "plant": 50, "point": 45, "guard": 40, "brace": 40},
+	"Grapple": {"grab": 55, "single": 55, "trip": 50, "drag": 55, "hip": 60, "shoulder": 60, "sacrifice": 60, "pin": 50, "cradle": 50, "strip": 50, "reinforce": 50,
+		"armbar": 65, "shoulderLock": 65, "kneebar": 65, "ankleLock": 65, "tackle": 45, "roll": 50, "bridge": 40},
+	"Dirty": {"bite": 60, "ash": 60, "stool": 60, "kick": 55, "elbow": 55, "shove": 55, "hook": 55, "hilt": 50, "pommel": 50},
+}
+## Exact spots a style picks when it is going for one part.
+const SPOTS := {
+	"Counter": ["neck", "right wrist", "left wrist", "right elbow", "left elbow", "right knee", "left knee", "right thumb", "left thumb", "right flank", "left flank"],
+	"Dirty": ["right eye", "left eye", "nose", "pelvis", "right foot", "left foot", "right shin", "left shin", "right elbow", "left elbow", "right index finger", "left index finger"],
+}
 const SHED := ["drop", "discard", "swap", "release", "loosen", "unwind"]
 
 
 ## Returns {"moves": up to count moves, "why": move id -> the reason, "mind": what
 ## the plan should remember if the player acts on this turn}.
-static func directed(g, count: int, order: Dictionary, mind: Dictionary) -> Dictionary:
+static func directed(g, count: int, order: Dictionary, mind: Dictionary, listed = null) -> Dictionary:
+	var part: String = order.get("part", "")
+	if part != "":
+		order = order.merged(Tactics.goal_for(g, part), true)
 	# One reading of the legal moves serves everything below.
-	var x = Tactics.reader(g, order)
-	var all: Array = x.all.filter(func(m): return m.k != "rest")
+	var x = Tactics.reader(g, order, null, listed)
+	var all: Array = x.all.filter(func(m): return m.k != "rest" and m.k not in SHED and m.k != "duck" and not walks(m))
 	var sound: Array = all.filter(func(m): return _sound(g, m))
 	var worth := {}
 	for m in all:
 		worth[m.id] = _worth(g, x, m)
 	var chosen := []
 	var why := {}
+	# Only what goes for the chosen part. With nothing in reach, the cards stay general.
+	var missing := false
+	if part != "":
+		var near := sound.filter(func(m): return concerns(g, m, part))
+		missing = near.is_empty()
+		if not missing:
+			sound = near
+			all = all.filter(func(m): return concerns(g, m, part))
+	# A style may show one kind of move at two body parts.
+	var twice: bool = WAYS.has(order.style)
 	var take := func(m, reason := "") -> void:
-		if m == null or m.k == "rest" or chosen.size() >= count or chosen.any(func(c): return c.k == m.k and c.get("form", "") == m.get("form", "")):
+		if m == null or m.k in ["rest", "duck"] or walks(m) or chosen.size() >= count or chosen.any(func(c): return c.k == m.k and c.get("form", "") == m.get("form", "") and (c.q == m.q or not twice)):
 			return
 		chosen.append(m)
 		if reason != "":
@@ -56,27 +84,125 @@ static func directed(g, count: int, order: Dictionary, mind: Dictionary) -> Dict
 		if opening:
 			take.call(opening[0], opening[1])
 	else:
-		take.call(plan.move, reason)
-		if opening:
+		var style: String = order.style
+		var suits := func(m) -> bool: return m != null and (style == "Balanced" or fit(g, m, style) > 0)
+		if suits.call(plan.move) and sound.any(func(m): return m.id == plan.move.id):
+			take.call(plan.move, reason)
+		if opening and suits.call(opening[0]):
 			take.call(opening[0], opening[1])
-		for m in x.suited():
-			if chosen.size() < count - 1 and _sound(g, m):
+		var threat: bool = style != "Press" and g.foe.act != null and g.foe.act.group == "Strike"
+		if style != "Balanced":
+			if sound.filter(suits).size() < count:
+				# A style would sooner take a longer shot than borrow from another.
+				sound = all.filter(func(m): return _sound(g, m) or suits.call(m) and _sound(g, m, 0.7))
+			var ranked: Array = D.sorted_by(sound.filter(suits), func(m): return worth[m.id] + fit(g, m, style), true)
+			while ranked and chosen.size() < count - int(threat):
+				# Spread over the body unless one part was asked for.
+				var hit: Array = chosen.map(func(m): return m.q)
+				var m: Dictionary = D.sorted_by(ranked, func(m): return worth[m.id] + fit(g, m, style) - (12 if part == "" and m.q != "" and m.q in hit else 0) - 18 * chosen.filter(func(c): return kind(g, c) == kind(g, m)).size(), true)[0]
+				ranked.erase(m)
 				take.call(m)
+		if style in SPOTS and not missing:
+			_pick_spots(g, chosen, style)
+			if part != "" and chosen.size() < count:
+				var spot = _spot(g, sound, chosen, style)
+				if spot != null:
+					chosen.append(spot)
+	if part != "" and not missing and not chosen.any(func(m): return _answers(m, g)):
+		# A blow already on its way is worth one card whatever the target.
+		var answers: Array = x.all.filter(func(m): return not walks(m) and m.k != "duck" and _sound(g, m) and g.foe.act != null and g.foe.act.group == "Strike" and _answers(m, g))
+		if answers and order.style != "Press":
+			take.call(D.sorted_by(answers, func(m): return _worth(g, x, m) + fit(g, m, order.style) + m.chance * 0.2, true)[0])
 	if not chosen.any(func(m): return _answers(m, g)):
 		take.call(best.call(func(m): return _answers(m, g), func(m): return m.chance * 0.2))
-	# A second target, so the choice is not only how to hit but where.
-	var aimed: Array = chosen.filter(func(m): return m.group == "Strike").map(func(m): return m.q)
-	take.call(best.call(func(m): return m.group == "Strike", func(m): return -12.0 if m.q in aimed else 0.0))
-	take.call(best.call(func(m): return m.k in HOLDS or m.k in D.LOCKS or m.k in ESCAPES or m.has("to")))
-	take.call(best.call(func(m): return m.chance <= 65 and _force(m) >= 3, func(m): return _force(m) * 6))
+	if not WAYS.has(order.style) or chosen.size() < 3:
+		# A second target, so the choice is not only how to hit but where.
+		var aimed: Array = chosen.filter(func(m): return m.group == "Strike").map(func(m): return m.q)
+		take.call(best.call(func(m): return m.group == "Strike", func(m): return -12.0 if m.q in aimed else 0.0))
+		take.call(best.call(func(m): return m.k in HOLDS or m.k in D.LOCKS or m.k in ESCAPES))
+		take.call(best.call(func(m): return m.chance <= 65 and _force(m) >= 3, func(m): return _force(m) * 6))
 	for m in D.sorted_by(sound, func(m): return worth[m.id], true) + D.sorted_by(all, func(m): return worth[m.id], true):
-		if chosen.size() < 2 or _sound(g, m):
+		if WAYS.has(order.style) and chosen.size() >= 3:
+			break
+		if chosen.is_empty() or _sound(g, m):
 			take.call(m)
-	return {"moves": chosen, "why": why, "mind": plan.mind}
+	return {"moves": chosen, "why": why, "mind": plan.mind, "missing": missing}
+
+
+## What a style would call this move.
+static func kind(g, m: Dictionary) -> String:
+	if m.has("form"):
+		return m.form
+	return "point" if m.get("point", false) else "pommel" if m.k == "jab" and g.you.weap.get(m.p, "") != "" else m.k
+
+
+static func fit(g, m: Dictionary, style: String) -> int:
+	var own: int = WAYS.get(style, {}).get(kind(g, m), 0)
+	# Cheap shots: low, or at the face and fingers.
+	if own == 0 and style == "Dirty" and m.group == "Strike" and not m.has("form") and (m.q in D.LEGS or m.q == "head" or m.q.contains("hand")):
+		return 40
+	# Answers to the arm that holds the weapon.
+	if own == 0 and style == "Counter" and m.group == "Strike" and not m.has("form") and m.k not in ["heavy", "smash", "bite"] and (m.q in D.ARMS or m.q.contains("hand")) and g.foe.weap[m.q[0] + " arm"] != "":
+		return 35
+	return own
+
+
+## Whether a move goes for this part of the opponent.
+static func concerns(g, m: Dictionary, part: String) -> bool:
+	if m.group == "Strike" and m.k != "plant" or m.k in ["bite", "stool"]:
+		return m.q == part
+	if m.k in ["grab", "strip", "bind", "wrench", "press", "cradle", "single", "reinforce"] or m.k in D.LOCKS:
+		return m.q == part or part.contains("hand") and m.q == part[0] + " arm"
+	match m.k:
+		"ash":
+			return part == "head"
+		"trip":
+			return part in D.LEGS
+		"tackle", "shove", "pin", "hip", "sacrifice":
+			return part == "ribs"
+		"drag", "shoulder":
+			return part == g._hold(g.you, "q")
+	return false
+
+
+## Aims a blow already chosen at a spot the style likes, where that is still a fair chance.
+static func _pick_spots(g, chosen: Array, style: String) -> void:
+	for i in range(chosen.size() - 1, 0, -1):
+		var aimed = _aimed(g, chosen[i], style)
+		if aimed != null:
+			chosen[i] = aimed
+			return
+
+
+static func _spot(g, sound: Array, chosen: Array, style: String):
+	for m in sound:
+		if chosen.any(func(c): return c.k == m.k and c.site != "") or fit(g, m, style) == 0 and m.group != "Strike":
+			continue
+		var aimed = _aimed(g, m, style)
+		if aimed != null:
+			return aimed
+	return null
+
+
+static func _aimed(g, m: Dictionary, style: String):
+	if m.k not in D.AIMABLE or m.site != "" or m.get("form", "") == "feint" or not D.ZONES.has(m.q):
+		return null
+	var best = null
+	for site in D.ZONES[m.q]:
+		if site in SPOTS.get(style, []) and g.available(g.foe, m, site):
+			var x: Dictionary = g.targeted(m, site)
+			if x.chance >= 30 and (best == null or x.chance > best.chance):
+				best = x
+	return best
+
+
+## A step and nothing more.
+static func walks(m: Dictionary) -> bool:
+	return m.has("to") and not m.get("point", false)
 
 
 static func plain(order: Dictionary) -> bool:
-	return order.style == "Balanced" and order.goal == "adapt"
+	return order.style == "Balanced" and order.get("part", "") == ""
 
 
 static func _worth(g, x, m: Dictionary) -> float:
@@ -89,7 +215,8 @@ static func _worth(g, x, m: Dictionary) -> float:
 
 
 ## Whether a move would achieve something right now.
-static func _sound(g, m: Dictionary) -> bool:
+## A lower bar lets through longer shots and weaker blows.
+static func _sound(g, m: Dictionary, bar := 1.0) -> bool:
 	var you = g.you
 	var foe = g.foe
 	var z = foe.act
@@ -97,10 +224,10 @@ static func _sound(g, m: Dictionary) -> bool:
 		return false
 	if you.load.get(m.p, 0.0) + m.use >= 92:
 		return false
-	if m.group in ["Strike", "Grapple"] and m.chance < 35:
+	if m.group in ["Strike", "Grapple"] and m.chance < 35 * bar:
 		return false
 	if m.group == "Strike":
-		if m.power <= 70 or m.get("through", 1.0) < 0.35:
+		if m.power <= 70 * bar or m.get("through", 1.0) < 0.35 * bar:
 			return false
 		# The weaker hand only when it is the one that is free.
 		if m.get("off", false) and g.ok(you, g.main_arm(you)):

@@ -236,7 +236,7 @@ func _summary(c: Dictionary) -> Control:
 	for lesson in D.LESSONS:
 		var j: int = lesson[1]
 		v.add_child(Kit.meter(D.FIELDS[j], str(c.body[j]), c.body[j], Color("6fb3a4")))
-	v.add_child(Kit.text("The save file could not be written. This session only." if app.career.save_failed else "Saved between bouts.", 12, Color("8f918b")))
+	v.add_child(Kit.text("Closing the game ends this run.", 12, Color("8f918b")))
 	v.add_child(_tall(Control.new()))
 	var again := (Kit.small_button("Start over", func():
 		app.confirm("Start over", "Choose a new fighter and begin again at bout 1? This erases your " + _count(c.wins, "win") + ", silver, training and gear.", "Start over", func():

@@ -38,6 +38,9 @@ func label_of(b: Button) -> String:
 	return " ".join(parts)
 
 
+var _ring := []
+
+
 func press(words: String) -> bool:
 	for b in buttons(main._overlay if main._overlay.visible else main):
 		if label_of(b).contains(words):
@@ -76,6 +79,13 @@ func key(code: Key) -> void:
 func shot(title: String, one_page := false) -> void:
 	await settle()
 	var need: Vector2 = main._content.get_combined_minimum_size()
+	if main._bout.visible and one_page:
+		var now := [root.size, main._bout._stage.size]
+		check(_ring.is_empty() or _ring[0] != now[0] or _ring[1] == now[1], "%s keeps the ring's size: %s, was %s" % [title, now, _ring])
+		_ring = now
+		for sc in main._bout.find_children("*", "ScrollContainer", true, false):
+			if main._bout._group == "" and sc.get_child_count() and sc.get_child(0) is GridContainer and sc.get_child(0).size.y > sc.size.y + 1:
+				check(false, "%s shows every suggestion without scrolling: %d over" % [title, sc.get_child(0).size.y - sc.size.y])
 	check(need.x <= main._content.size.x + 1, "%s fits the width (%d > %d)" % [title, need.x, main._content.size.x])
 	if one_page:
 		check(not main._scroll.get_v_scroll_bar().visible, title + " fits on one page (%d)" % need.y)
@@ -87,8 +97,6 @@ func shot(title: String, one_page := false) -> void:
 				check(wide <= room + 1, "%s cuts off %s" % [title, word])
 	if main._bout.visible:
 		check(main._bout._stage.size.y >= 300, "%s leaves room for the ring (%d)" % [title, main._bout._stage.size.y])
-		if main._bout._group == "":
-			check(main._bout.find_children("*", "ScrollContainer", true, false).all(func(c): return not c.is_visible_in_tree()), title + " shows every suggestion without scrolling")
 		var tall: float = main._bout.get_child(0).get_child(1).size.y
 		check(tall >= main._bout.size.y - 1, "%s gives the log the whole right side (%d)" % [title, tall])
 		var ring: Vector2 = main._bout._scene.size
@@ -113,7 +121,7 @@ func _initialize() -> void:
 
 
 func remove_saves() -> void:
-	for path in [main.career.path, "user://ui_tour_lab.json", "user://ui_tour_style.cfg"]:
+	for path in ["user://ui_tour_lab.json", "user://ui_tour_style.cfg"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
@@ -147,10 +155,10 @@ func squares() -> void:
 	g.feet.you = Vector2(-2, 3)
 	b.render()
 	var tick: int = g.t
-	await key(KEY_LEFT)
+	await key(KEY_KP_4)
 	check(g.t == tick and g.feet.you == Vector2(-2, 3), "walking into the wall costs nothing")
 	# Hold her still, so only the player's own steps show.
-	for x in [[KEY_RIGHT, Vector2(1, 0)], [KEY_UP, Vector2(0, -1)], [KEY_C, Vector2(1, 1)], [KEY_Q, Vector2(-1, -1)], [KEY_KP_1, Vector2(-1, 1)]]:
+	for x in [[KEY_KP_6, Vector2(1, 0)], [KEY_KP_8, Vector2(0, -1)], [KEY_KP_3, Vector2(1, 1)], [KEY_KP_7, Vector2(-1, -1)], [KEY_KP_1, Vector2(-1, 1)]]:
 		g.foe.act = null
 		g.foe.next = g.t + 500
 		var from: Vector2 = g.feet.you
@@ -167,7 +175,7 @@ func squares() -> void:
 	b.render()
 	g.foe.next = g.t + 500
 	tick = g.t
-	await key(KEY_C)
+	await key(KEY_KP_3)
 	check(g.t == tick and b._group == "Strike", "walking into her opens the blows and costs nothing")
 	await shot("33_squares_aim", true)
 	b._tab("")
@@ -178,14 +186,36 @@ func squares() -> void:
 		await shot("34_squares_" + (x if x else "Suggested"), true)
 	b._tab("")
 	await settle()
-	for x in [["Style", 1], ["Goal", 2]]:
+	for x in [["Style", 1]]:
 		var pick: OptionButton = b.find_child(x[0], true, false)
 		pick.select(x[1])
 		pick.item_selected.emit(x[1])
 		await settle()
-	check(b._order.style == "Press" and b._order.goal == "arm" and main.advice().goal == "arm", "the style and goal are kept")
+	check(b._order.style == "Press" and main.advice().style == "Press" and b.find_child("Goal", true, false) == null, "the style is kept and goals are gone")
 	check(b._why.has(b._shown[0].id) or b._shown[0].k == "rest", "the plan leads the suggestions")
+	var body = b.find_child("IconFoe", true, false)
+	body.picked.emit("R arm")
+	await settle()
+	check(b._order.part == "R arm" and b._group == "" and b._shown.all(func(m): return b.Offers.concerns(g, m, "R arm") or b.Offers._answers(m, g)), "clicking a part keeps the suggestions to it")
 	await shot("34_squares_directed", true)
+	await key(KEY_T)
+	check(b._order.part == "R hand", "T moves to the next part")
+	b._target("head")
+	await settle()
+	await shot("34_squares_head", true)
+	b._target("")
+	b._order.style = "Balanced"
+	b.render()
+	await settle()
+	var clock: int = g.t
+	await key(KEY_RIGHT)
+	await key(KEY_DOWN)
+	check(b._at == 3 and g.t == clock, "arrows move between the cards")
+	await shot("34_squares_lit", true)
+	var chosen: String = b._shown[3].k
+	await key(KEY_ENTER)
+	check(g.t > clock and b._at == 0 and chosen in g.you.recent, "Enter plays the lit card")
+	await key(KEY_BACKSPACE)
 	for i in 14:
 		if not g.finished():
 			await key(KEY_1)
@@ -201,7 +231,6 @@ func tour() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 800)
 	main = load("res://scenes/main.tscn").instantiate()
-	main.career.path = "user://ui_tour.json"
 	remove_saves()
 	root.add_child(main)
 	await settle()
@@ -227,7 +256,7 @@ func tour() -> void:
 
 	var g = main.duel
 	var b = main._bout
-	check(b._shown.size() in [2, 3, 4], "full control shows the moves")
+	check(b._shown.size() in range(1, 5), "full control shows the moves")
 	for x in b._open_groups(g.moves(g.you, g.foe)):
 		b._tab(x)
 		await shot("06_tab_" + (x if x else "Suggested"), true)
@@ -307,10 +336,7 @@ func tour() -> void:
 		await shot("23_size_%d" % size.x, true)
 	root.size = Vector2i(1280, 800)
 	await squares()
-	var again = load("res://scripts/career.gd").new()
-	again.path = main.career.path
-	again.load_saved()
-	check(again.data != null and var_to_str(again.data) == var_to_str(main.career.data), "the career is on disk")
+	check(main.career.path == "" and load("res://scripts/main.gd").new().career.data == null, "a run is not kept")
 	main.show_camp()
 	await settle()
 	await press("Start over"); await shot("40_start_over"); await press("Stay")
@@ -371,6 +397,11 @@ func tour() -> void:
 	await settle()
 	await press("Fight " + main.career.rival(main.career.data).name)
 	await from_menu("Trained attacks"); await shot("45_bout_techniques"); await press("Close")
+	var bout = main._bout.g
+	if bout != null:
+		bout._filmed(bout.you, bout.foe, "swing", {"k": "heavy", "p": "R arm"}, true, 110.0)
+		await from_menu("Watch the last exchange"); await shot("46_side_view"); await press("Close")
+	check(bout != null, "found the fight for the side view")
 	main.withdraw()
 	await settle()
 	await press("Start over"); await press("Start over")

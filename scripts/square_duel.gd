@@ -11,6 +11,8 @@ const Arms = preload("res://scripts/arms.gd")
 const Fencing = preload("res://scripts/fencing.gd")
 const Swings = preload("res://scripts/swings.gd")
 const Rivals = preload("res://scripts/rivals.gd")
+const Motion = preload("res://scripts/motion.gd")
+const Skeleton = preload("res://scripts/skeleton.gd")
 const FALL := 340.0          ## Joules of falling body behind one unit of the older rules' force.
 const JOINT := 30.0          ## Joules of leverage that do the same to a joint.
 const DROPS := {"single": 0.45, "tackle": 0.5, "trip": 0.5, "sacrifice": 0.8, "hip": 0.9, "shoulder": 1.3}    ## Meters fallen.
@@ -49,7 +51,9 @@ const WORK := 6.0            ## Muscle work behind one unit of their effort.
 const WASTE := 0.1           ## The least a body loses on the way to the weapon.
 const COUPLED := 0.13        ## The share of a moving body's energy that gets into a blow.
 const SPEED := 1.5           ## Meters a second at a pace of one.
-const HOLD := 57.0           ## Joules that move a steady fighter of ordinary weight one square.
+const SHOVE := 95.0          ## Momentum of a full shove, in kilogram meters a second.
+const FOLLOWS := 4.0         ## How much more momentum a blow has than the weapon alone.
+const TICKS := 35.0          ## Ticks in a second.
 const PULLS := ["drag", "hip", "shoulder", "sacrifice", "trip"]
 const PUSHES := ["single", "tackle"]
 ## What the weaker hand costs: chance, time and force. Skill with a weapon counts half there.
@@ -62,6 +66,10 @@ const HELD_OFF := 16         ## Ticks lost by someone the point stops.
 const FAR := 1 << 40         ## flank holds this while a fighter really stands at the other's side.
 
 var facing := {}             ## The way "you" and "foe" last turned. A committed fighter cannot turn.
+var _only := []              ## Kinds of move worth listing, when not all are.
+var _sought := []            ## The same while a committed move is looked up again.
+var _memo = null             ## What moves() has worked out so far.
+var film := {}               ## The last exchange, for motion.gd to play again.
 var wits := {}               ## What the opponent's planner remembers.
 var whim := 0.3              ## How often the opponent drops the plan for a move off the cuff.
 var _fresh := false
@@ -99,7 +107,7 @@ func new_fighter(fighter_name: String, weapon: String) -> Dictionary:
 
 func snapshot() -> Dictionary:
 	var s := super.snapshot()
-	s.merge({"facing": facing.duplicate(), "wits": wits.duplicate(true)})
+	s.merge({"facing": facing.duplicate(), "wits": wits.duplicate(true), "film": film.duplicate()})
 	return s
 
 
@@ -107,6 +115,7 @@ func restore(s: Dictionary) -> void:
 	super.restore(s)
 	facing = s.facing.duplicate()
 	wits = s.wits.duplicate(true)
+	film = s.film.duplicate()
 
 
 func advance() -> void:
@@ -226,6 +235,27 @@ func _clear_of(z, p: Vector2) -> bool:
 # ── Moves ───────────────────────────────────────────────────────
 
 func moves(a, b, resolving := false) -> Array:
+	# Nobody changes while moves are listed, so each body is only read once.
+	_memo = {}
+	var list := _priced(a, b, resolving)
+	_memo = null
+	return list
+
+
+## Remembers an answer while moves are being listed.
+func _once(key: String, make: Callable):
+	if _memo == null:
+		return make.call()
+	if not _memo.has(key):
+		_memo[key] = make.call()
+	return _memo[key]
+
+
+func _who(a) -> String:
+	return "you" if is_same(a, you) else "foe" if is_same(a, foe) else "flank"
+
+
+func _priced(a, b, resolving: bool) -> Array:
 	var list := _options(a, b, resolving)
 	for m in list:
 		if _swings(m):
@@ -254,11 +284,13 @@ func _options(a, b, resolving: bool) -> Array:
 	b.post = false
 	if gap == 1:
 		d = 0
+		_only = CLINCH
 		for m in super.moves(a, b, resolving):
 			if m.k in CLINCH:
 				m.w += REACH_IN
 				m.score -= REACH_IN * 0.095
 				list.append(m)
+		_only = []
 		d = 1
 	var turned: bool = resolving and beside(b)
 	var flanked: bool = not resolving and b.flank >= FAR
@@ -368,7 +400,9 @@ func _forms(a, b, list: Array, gap: int, turned: bool, resolving: bool) -> Array
 		var near := list
 		if gap > 1:
 			d = 1
+			_only = D.BASE_FORCE.keys()
 			near = super.moves(a, b, resolving)
+			_only = []
 			d = mini(gap, 3)
 		for m in near:
 			if m.group == "Strike" and m.p in ARMS and not (gap == 2 and a.weap[m.p] == "sabre" and not resolving):
@@ -446,6 +480,11 @@ func _possible(a, m: Dictionary, gap: int, turned: bool, flanked: bool) -> bool:
 			return _path(a) != Vector2.ZERO
 		return gap <= _carry(a, m)
 	return not (turned and (m.k in CLINCH or m.k == "shove"))
+
+
+## In a throw the bodies settle weight against muscle. Only the grip is still a contest.
+func contest(a, b, k: String) -> float:
+	return D.bound(0.15 * (stat(a, D.GRIP) - stat(b, D.GRIP)), 8) if k in ENTRIES else super.contest(a, b, k)
 
 
 func chance_for(a, b, k: String, base: int, cost: float, q: String) -> int:
@@ -731,11 +770,13 @@ func resolve(a, b) -> void:
 	_now = m
 	if m.has("to"):
 		# They may have moved, so this step no longer counts as back or closer. It still goes where it was going.
+		_sought = ["back", "around", "close"]
 		for x in moves(a, b, true):
 			if x.has("to") and x.to == m.to and x.get("point", false) == m.get("point", false):
 				m.k = x.k
 				m.id = x.id
 				break
+	_sought = []
 	var had_stool := stool
 	_swung = m.p
 	_form_now = m.get("form", "")
@@ -762,7 +803,10 @@ func resolve(a, b) -> void:
 		_shift(a, _toward(a).normalized() * RUSH)
 	elif m.get("lunge", false):
 		_shift(a, _toward(a).normalized() * STEP)
+	# The odds are worked out again, but only for what was chosen.
+	_sought = [m.k, m.get("plain", m.k), m.id.get_slice("|", 0)]
 	super.resolve(a, b)
+	_sought = []
 	_settle(a, m)
 	_tire(a, m)
 	if had_stool and not stool:
@@ -894,18 +938,68 @@ func cramped(a, p: String, k: String) -> bool:
 	return solid(spot(a) + Vector2(-way.y, way.x)) or solid(spot(a) + Vector2(way.y, -way.x))
 
 
+## Strength and weight already moved the limb. Only holds still use the older sum.
+func _physical(a, b, k: String, e: Dictionary) -> void:
+	var power: int = e.power
+	super._physical(a, b, k, e)
+	if D.BASE_FORCE.has(k):
+		e.power = power
+
+
+## The force and time of a blow from these muscles, against an ordinary fighter's.
+func _made(a, k: String, g, p: String) -> Dictionary:
+	return _once("made " + _who(a) + k + p + ("" if g != null else "-"), func(): return Motion.ratio(k, g, body(a, p)))
+
+
+## This fighter as skeleton.gd sees them. p is the limb about to act: its wounds are
+## counted elsewhere, but a spent torso and legs leave it less to work with.
+func body(a, p := "") -> Dictionary:
+	return _once("body " + _who(a) + p, _body.bind(a, p))
+
+
+func _body(a, p: String) -> Dictionary:
+	var strong: float = 1 + stat(a, D.STRENGTH) * 0.008
+	var fresh: float = (1 - 0.25 * clampf((a.fat - 12) / 88, 0, 1)) * (0.55 + 0.45 * a.get("air", 100.0) / 100)
+	var s := []
+	for q in ["ribs", "R arm", "L arm", "R leg", "L leg"]:
+		var n: float = strong * fresh * (1 - 0.5 * clampf((a.load.get(q, 0.0) - 15) / 85, 0, 1))
+		if q == "ribs":
+			n *= 1 - minf(0.4, a.harm.ribs * 0.02)
+		elif q != p:
+			n *= 0.1 if broken(a, q) else 0.3 + 0.7 * clampf(ability(a, q).drive / 100.0, 0, 1)
+		s.append(n)
+	if p in LEGS:
+		# Kicks are worked out for the right leg.
+		s[3] = s[4] if p == "L leg" else s[3]
+	elif p in ARMS:
+		s[1] = s[2] if p == "L arm" else s[1]
+		s[1] *= 1 - 0.45 * _worn(a, "ribs") - 0.25 * _worn(a, "legs")
+	return {"kilos": mass(a), "s": s, "grip": 0.3 if slick(spot(a)) else 0.85, "low": 0.24 if a.brace > t else 0.06,
+		"wits": clampf(0.16 - stat(a, D.REFLEXES) * 0.0015 + (0.09 if a.open > t else 0.0) + (0.09 if a.blind > t else 0.0) + a.fat * 0.0006, 0.08, 0.36)}
+
+
 func gear_effect(a, p: String, k: String, e: Dictionary) -> float:
 	var g = held(a, p)
+	if k in ["jab", "kick", "elbow", "double"]:
+		e.power = D.jround(100 * _made(a, k, null, p).force)
 	if g == null or not (k in Arms.SWINGS or k in Arms.POINTS or k == "hook"):
 		return 1.0
 	var h: Dictionary = Arms.handling(g, k, stat(a, D.STRENGTH))
 	e.spend = D.jround(e.spend * h.effort)
 	e.use = D.jround(e.use * h.effort)
 	e.effort = h.effort
-	e.power = D.jround(e.power * h.force * (0.9 if g.whole < 0.35 else 1.0))
+	var time := 1.0
+	if k == "hook":
+		e.power = D.jround(e.power * h.force)
+	else:
+		# The muscles swing this very weapon. What arrives is the force of the blow.
+		var made := _made(a, k, g, p)
+		e.power = D.jround(100 * Arms.WEIGHTY[g.kind] * made.force)
+		time = made.time * (1.7 if k == "thrust" else 1.0)
+	e.power = D.jround(e.power * (0.9 if g.whole < 0.35 else 1.0))
 	if cramped(a, p, k):
 		e.power = D.jround(e.power * 0.7)
-	return h.time
+	return h.time if k == "hook" else time
 
 
 const REACHING := ["grab", "single", "tackle", "catch"]
@@ -1052,6 +1146,8 @@ func _push(a, b, force: float, m: Dictionary) -> String:
 
 
 func _add(c: Dictionary, k: String, title: String, p: String, q: String, w: int, r: int, cost: int, base: int, v: float, group := "Strike") -> void:
+	if (_only and k not in _only) or (_sought and c.resolving and k not in _sought):
+		return
 	var before: int = c.list.size()
 	super._add(c, k, title, p, q, w, r, cost, base, v, group)
 	if c.list.size() > before and k in ["stand", "rise", "roll", "bridge", "shrimp", "crawl"]:
@@ -1111,11 +1207,33 @@ func injury(a, q: String, n: float, m: Dictionary) -> String:
 	return text
 
 
+## Heart and lungs. The pulse climbs with effort, pain and lost blood, and a fast heart
+## empties an open wound sooner. Air runs down through a punctured lung or at a
+## racing pulse, and muscles short of it are weaker.
+func _breathe(a, dt: int) -> void:
+	var busy: bool = a.act != null and a.act.k not in ["rest", "guard", "plant"]
+	var goal: float = 72 + a.fat * 0.75 + minf(100, a.pain) * 0.25 + (100 - a.blood) * 1.1 + (18 if busy else 0)
+	a.pulse = lerpf(a.get("pulse", 80.0), minf(195, goal), 1 - exp(-dt / 60.0))
+	var spent: float = lungs(a) * 0.045 + maxf(0, a.pulse - 150) * 0.0008 + (0.03 if a.tissue.neck.shock >= 3 else 0.0)
+	a.air = clampf(a.get("air", 100.0) + dt * (0.05 - spent), 15, 100)
+
+
+## How fast wounds run, against an ordinary fighting pulse. Falling pressure slows them again.
+func flow_of_blood(a) -> float:
+	return clampf(a.get("pulse", 80.0) / 115 * (0.4 + 0.6 * a.blood / 100), 0.6, 1.4)
+
+
+func loss(a) -> int:
+	var sum := super.loss(a)
+	return maxi(1, D.jround(sum * flow_of_blood(a))) if sum > 0 else 0
+
+
 ## Holding on tires an arm at the same reduced rate.
 func _tick_fighter(a, dt: int) -> void:
 	var before: Dictionary = a.load.duplicate()
 	var held_on = a.hold
 	super._tick_fighter(a, dt)
+	_breathe(a, dt)
 	if a.act == null or a.act.group != "Strike" and a.act.group != "Grapple":
 		a.load.ribs = maxf(0, a.load.get("ribs", 0.0) - dt * 0.12)
 	for p in LIMBS:
@@ -1157,6 +1275,10 @@ func _missed(a, b, k: String) -> String:
 			b.open = maxi(b.open, t + 20)
 	if _now.has("to") or k == "rush":
 		return _slip(a)
+	if D.BASE_FORCE.has(k) and k not in ["bite", "stool", "hook"] and k not in ENTRIES or k == "shove":
+		_filmed(a, b, "shove" if k == "shove" else "swing", _now if _now.get("k", "") == k else {"k": k, "p": _swung}, false)
+	elif k in ENTRIES:
+		_filmed(a, b, "throw", {"k": k}, false)
 	if k == "feint":
 		return ("You do" if is_same(b, you) else foe_name() + " does") + " not take the bait."
 	var text := super._missed(a, b, k)
@@ -1271,6 +1393,8 @@ func _step(a, k := "") -> void:
 ## Armor makes a fall worse.
 func _wrestle(a, b, m: Dictionary) -> String:
 	_fallen = plunge(a, b, m) / FALL if m.k in ENTRIES else 0.0
+	if m.k in ENTRIES:
+		_filmed(a, b, "throw", m, true)
 	var text := super._wrestle(a, b, m)
 	_fallen = 0.0
 	return text
@@ -1280,7 +1404,10 @@ func _wrestle(a, b, m: Dictionary) -> String:
 ## how far it drops, and the pace of the two of them.
 func plunge(a, b, m: Dictionary) -> float:
 	var way := _toward(a).normalized() if not locked() else Vector2.ZERO
-	return (mass(b) * 9.8 * DROPS[m.k] + 0.5 * mass(a) * pow(SPEED * maxf(0, pace(a).dot(way)), 2)) * m.power / 100
+	var usual: float = Motion.throw(m.k, Motion.ordinary(), Motion.ordinary()).joules
+	var made: float = thrown(a, b, m.k).joules
+	var full: float = 78.0 * 9.8 * DROPS[m.k] * (clampf(made / usual, 0.6, 1.6) if usual > 0 and made > 0 else 1.0)
+	return (full * sqrt(mass(b) / 78) + 0.5 * mass(a) * pow(SPEED * maxf(0, pace(a).dot(way)), 2)) * m.power / 100
 
 
 ## Joules of leverage on a joint. A strong, fresh limb holds some of it back.
@@ -1438,6 +1565,11 @@ func _swings(m: Dictionary) -> bool:
 	return m.group == "Strike" and D.BASE_FORCE.has(m.k) and m.k not in ["bite", "stool", "plant"] and m.chance < 100
 
 
+## The arm someone has lifted for a heavy swing, after a "^", or nothing.
+func lifted(b) -> String:
+	return "^" + b.act.p if b.act != null and b.act.k in ["heavy", "smash"] and b.act.p in ARMS and not locked() and not b.down else ""
+
+
 ## The 100 ways this blow could go, and how many of them land on each part and spot.
 func _tries(b, m: Dictionary) -> Array:
 	var thick := 0 if m.k in Arms.EDGES or m.k in Arms.POINTS else 2 if m.k in Arms.SWINGS else 3
@@ -1450,7 +1582,7 @@ func _tries(b, m: Dictionary) -> Array:
 			from = hand
 		if m.get("form", "") in ["disengage", "false"]:
 			from = -from
-	var guard: String = b.guard_arm if b.guard > t and not broken(b, b.guard_arm) else ""
+	var guard: String = b.guard_arm if b.guard > t and not broken(b, b.guard_arm) else lifted(b)
 	var kind: String = m.k if m.k in Arms.SWINGS else ""
 	var stray: float = Swings.spread(m.control) * Swings.CARE.get(m.q, 1.0) * (Swings.EXACT if m.site != "" else 1.0)
 	# A point goes where it looks, and nobody dodges much from inside a grip.
@@ -1461,8 +1593,8 @@ func _tries(b, m: Dictionary) -> Array:
 	if known == null:
 		var map := Swings.body(guard, thick)
 		var mark: Vector2 = Swings.AIMS[m.q] if m.site == "" else Swings.mark(m.site, guard)
-		if guard != "" and m.site == "" and m.q in [guard, D.hand(guard)]:
-			mark = Swings.mark(D.full(guard).get_slice(" ", 0) + (" palm" if m.q.contains("hand") else " forearm"), guard)
+		if guard != "" and m.site == "" and m.q in [guard.trim_prefix("^"), D.hand(guard.trim_prefix("^"))]:
+			mark = Swings.mark(D.full(guard.trim_prefix("^")).get_slice(" ", 0) + (" palm" if m.q.contains("hand") else " forearm"), guard)
 		known = Swings.remember(key, Swings.tries(map, mark, Swings.path(kind, from, m.q), stray, hand))
 	return known
 
@@ -1606,17 +1738,17 @@ func _slip(a) -> String:
 	return text
 
 
-## How far a miss carries a past the target, against their own balance.
+## Where a miss leaves a: squares carried past the target, and what it took to stop.
+func overreach(a, k: String, p: String) -> Dictionary:
+	var along: float = SPEED * maxf(0, pace(a).dot(facing[_key(a)].normalized()))
+	if not (k in Arms.SWINGS or k in Arms.POINTS or Motion.BEHIND.has(k)):
+		var x := Motion.knock(body(a), 0.45 * mass(a) * along + 35, Skeleton.CHEST)
+		return {"moved": x.moved, "steps": x.steps, "down": x.down, "settle": x.settle}
+	return Motion.miss(k, held(a, p) if p in ARMS else null, body(a, p), along)
+
+
 func carry(a, k: String, p: String) -> float:
-	var along: float = maxf(0, pace(a).dot(facing[_key(a)].normalized()))
-	var g = held(a, p) if p in ARMS else null
-	var drag := 0.0
-	if g != null and (k in Arms.SWINGS or k == "stab"):
-		# Nothing took the energy out of the weapon, so the arm has to.
-		drag = 0.06 * impulse(blow({"k": k, "power": _now.get("power", 100) if _now.get("k", "") == k else 100}), g)
-	elif k in ["kick", "shove", "thrust"] or k in ENTRIES:
-		drag = 0.5
-	return (along * 0.7 + drag) / steady(a)
+	return maxf(0, overreach(a, k, p).moved) / Motion.SQUARE
 
 
 ## Where a blow that missed goes instead.
@@ -1637,14 +1769,18 @@ func _carried(a, b, k: String, text: String) -> String:
 					return D.cap(owner(a)) + " " + what + " misses and bites into the post. It has to be pulled free."
 				a.next += 8
 				return D.cap(owner(a)) + " " + what + " misses and rings off the " + _thing(at) + ". " + _wear(a, _swung, 3.0, 0.6).strip_edges()
-	var far := carry(a, k, _swung)
+	var went := overreach(a, k, _swung)
+	var far := maxf(0, went.moved) / Motion.SQUARE
 	if k in ["heavy", "smash", "shove", "kick"]:
 		# The original rules always cost the same. Here it is the weight that decides.
-		a.open = t + D.jround(75 * minf(far, 1.6)) if far >= 0.35 else 0
-		if far < 0.35:
+		a.open = t + D.jround(TICKS * clampf(went.settle, 0.2, 1.6)) if went.steps else 0
+		if not went.steps:
 			text = text.get_slice(" The miss leaves", 0)
-	if far < STUMBLE or locked() or a.down or grounded(a) or top_fighter != null:
+	if (far < STUMBLE and not went.down) or locked() or a.down or grounded(a) or top_fighter != null:
 		return text
+	if went.down:
+		text = text.get_slice(" The miss leaves", 0) + " " + _stumble(a, facing[_key(a)])
+		return text + " " + _floored(a)
 	return text.get_slice(" The miss leaves", 0) + " " + _stumble(a, facing[_key(a)])
 
 
@@ -1667,16 +1803,42 @@ func _stumble(a, way: Vector2) -> String:
 	return ("You stumble" if mine else foe_name() + " stumbles") + " to a stop."
 
 
-## A shove is weight and pace against weight and footing.
-func shove_force(a, b, power: float) -> float:
+## What a throw does to these two bodies as they stand and move at a given tick.
+func thrown(a, b, k: String, at := -1) -> Dictionary:
 	var way := _toward(a).normalized()
-	return power / 100 * mass(a) / mass(b) * (1 + 0.25 * pace(a).dot(way) + 0.3 * pace(b).dot(way)) / steady(b)
+	var y := body(b).duplicate()
+	y.low = 0.06    # What bracing does for the odds is counted with the hold.
+	return Motion.throw(k, body(a), y, -SPEED * pace(b, at).dot(way), maxf(0, SPEED * pace(a, at).dot(way)))
+
+
+## Keeps the last exchange, so it can be watched from the side.
+func _filmed(a, b, how: String, m: Dictionary, hit: bool, push := 0.0, where := Skeleton.CHEST) -> void:
+	var p: String = m.get("p", "")
+	film = {"how": how, "k": m.k, "tool": held(a, p) if p in ARMS and m.k not in ["jab", "elbow", "double"] else null, "a": body(a, p), "b": body(b), "push": push, "where": where, "hit": hit,
+		"mine": is_same(a, you), "other": held(b, main_arm(b)) != null, "t": t}
+
+
+## What a push does to b, in kilogram meters a second along the way a faces.
+func pushed(a, b, push: float, at := Skeleton.CHEST) -> Dictionary:
+	return Motion.knock(body(b), push, at, SPEED * pace(b).dot(_toward(a).normalized()))
+
+
+func _shoving(a, power: float) -> float:
+	return SHOVE * power / 100 + 0.35 * mass(a) * SPEED * maxf(0, pace(a).dot(_toward(a).normalized()))
+
+
+## How many squares a shove moves them.
+func shove_force(a, b, power: float) -> float:
+	var x := pushed(a, b, _shoving(a, power))
+	return maxf(x.moved / Motion.SQUARE, 1.0 if x.down else 0.0)
 
 
 func _heave(a, b, m: Dictionary) -> String:
-	var j := shove_force(a, b, m.power)
-	b.open = t + D.jround(0.55 * minf(m.power, 110) * clampf(j, 0.3, 1.6))
-	if j < 0.5:
+	_filmed(a, b, "shove", m, true, _shoving(a, m.power))
+	var x := pushed(a, b, _shoving(a, m.power))
+	b.open = t + D.jround(clampf(x.settle, 0.2, 1.4) * TICKS)
+	var far := roundi(x.moved / Motion.SQUARE)
+	if far < 1 and not x.down:
 		return ("You barely give" if is_same(b, you) else foe_name() + " barely gives") + " ground."
 	var way := _toward(a)
 	var slam := _push(a, b, 3 * mini(m.power, 100) / 100.0, m)
@@ -1685,25 +1847,45 @@ func _heave(a, b, m: Dictionary) -> String:
 	_shift(b, way.normalized() * 0.8)
 	if _third(spot(b)):
 		return ""
-	if j >= 1.35 and vacant(spot(b) + way):
+	if x.down:
+		return _floored(b)
+	if far >= 2 and vacant(spot(b) + way):
 		feet[_key(b)] += way
 		return ("You are" if is_same(b, you) else foe_name() + " is") + " thrown back two squares."
-	return "Boots skid across the ground."
+	return ("You take " if is_same(b, you) else foe_name() + " takes ") + (["a step", "two steps"][x.steps - 1] if x.steps in [1, 2] else "several steps") + " back to stay up." if x.steps else "Boots skid across the ground."
+
+
+## Their feet could not keep up with their weight.
+func _floored(b) -> String:
+	if out(b) != "" or b.down or grounded(b):
+		return ""
+	b.down = true
+	b.guard = 0
+	b.go = Vector2.ZERO
+	return ("Your feet cannot catch up with your weight. You go" if is_same(b, you) else foe_name() + "’s feet cannot catch up with their weight. They go") + " down."
 
 
 ## Heavy blows move whoever they land on.
 func _drive(a, b, m: Dictionary, k: String) -> String:
 	if k in ["stool", "bite", "elbow"] or locked() or b.down or top_fighter != null or apart() > 2 or out(b) != "":
 		return ""
-	var way := _toward(a)
-	# An edge spends itself cutting. Whatever armor stops goes into moving them.
-	var pushes := 0.9 if k == "kick" else 0.55 if k in Arms.EDGES and m.k == "blunt" else 0.35 if k in Arms.EDGES or k in Arms.POINTS else 0.45
-	var push: float = blow({"k": k, "power": m.power}) * _momentum(b, k) * pushes
-	if push < HOLD * steady(b) * mass(b) / 78:
+	var energy: float = blow({"k": k, "power": m.power}) * _momentum(b, k)
+	var g = held(a, m.p) if m.get("weapon", "") != "" else null
+	# The arm and body behind a weapon come in with it. An edge spends some of that cutting.
+	var push: float = FOLLOWS * impulse(energy, g) * (0.7 if m.k in Arms.EDGES or m.k in Arms.POINTS else 1.0) if g != null else sqrt(2 * energy * (30 if k == "kick" else 14))
+	var where: int = Skeleton.HEAD if m.q == "head" else Skeleton.R_KNEE if m.q == "R leg" else Skeleton.L_KNEE if m.q == "L leg" else Skeleton.CHEST
+	_filmed(a, b, "swing", m, true, push, where)
+	var x := pushed(a, b, push, where)
+	if roundi(x.moved / Motion.SQUARE) < 1 and not x.down:
+		if x.steps:
+			b.open = maxi(b.open, t + D.jround(x.settle * TICKS * 0.5))
 		return ""
+	var way := _toward(a)
 	var behind: Vector2 = spot(b) + way
 	if solid(behind):
-		return (" You are" if is_same(b, you) else " " + foe_name() + " is") + " driven against the " + _thing(behind) + ". " + injury(b, "ribs", push / 150, _strike("fall", "right ribs"))
+		return (" You are" if is_same(b, you) else " " + foe_name() + " is") + " driven against the " + _thing(behind) + ". " + injury(b, "ribs", push / 220, _strike("fall", "right ribs"))
+	if x.down:
+		return " " + _floored(b)
 	if behind == spot(a):
 		return ""
 	if _third(behind):
@@ -1782,11 +1964,7 @@ func _labor(a, m: Dictionary) -> void:
 		return
 	var share := muscles(m)
 	m.worn = 0.35 * (share[0] / 0.9 * _worn(a, "ribs") + share[1] / 0.35 * _worn(a, "legs"))
-	m.power = mini(maxi(10, D.jround(m.power * (1 - m.worn))), _limit(m))
-	var w: int = D.jround(m.w * (1 + 0.5 * m.worn))
-	m.score -= (w - m.w) * 0.095
-	m.score *= 1 - 0.5 * m.worn
-	m.w = w
+	m.power = mini(maxi(10, m.power), _limit(m))
 
 
 func _tire(a, m: Dictionary) -> void:
@@ -1815,7 +1993,7 @@ func effort_text(m: Dictionary) -> String:
 	if m.group == "Strike" and m.k not in ["feint", "bite"]:
 		text += "\nYou put in %d joules and %d go into the blow" % [D.jround(work(m)), D.jround(blow(m))]
 		if m.get("worn", 0.0) >= 0.05:
-			text += ". A tired torso and legs take %d%% off it" % D.jround(m.worn * 100)
+			text += ". A tired torso and legs hold it back"
 	return text
 
 
@@ -1878,8 +2056,14 @@ func outweighed(a, p: String, z: Dictionary) -> int:
 	var theirs = held(other(a), z.p)
 	if own == null or theirs == null or z.k not in Arms.SWINGS:
 		return 0
-	var stop: float = maxf(3, 4.2 + 12.5 * minf(own.turn, 0.3) + stat(a, D.STRENGTH) * 0.04)
-	return clampi(D.jround((impulse(blow(z), theirs) / stop - 1) * 14), 0, 40)
+	# The arm behind a swing comes in with it. How far that drives the parry back is what counts.
+	var back := Motion.give(body(a, p) if p == "R arm" else _flipped(body(a, p)), own, impulse(blow(z), theirs) * 1.5)
+	return clampi(D.jround((back - 0.2) * 90), 0, 40)
+
+
+## The left arm does the work of the right.
+static func _flipped(x: Dictionary) -> Dictionary:
+	return x.merged({"s": [x.s[0], x.s[1], x.s[1], x.s[3], x.s[4]]}, true)
 
 
 ## Everything above, applied to one move.
@@ -1915,7 +2099,12 @@ func _feel(c: Dictionary, m: Dictionary) -> void:
 		change += m.side - (5 if a.get("brow", 0) != 0 else 0)
 	if m.k in PULLS or m.k in PUSHES:
 		var toward: float = pace(b, lands).dot(_toward(a).normalized())
-		m.tilt = clampi(D.jround(14 * (toward if m.k in PUSHES else -toward)), -14, 14) + clampi(D.jround((mass(a) - mass(b)) * 0.2), -10, 8) + (8 if steady(b) < 0.8 else 0)
+		if m.k in ENTRIES:
+			var tried := thrown(a, b, m.k, lands)
+			m.share = tried.share
+			m.tilt = clampi(D.jround((m.chance + change) * (clampf((tried.share + 0.2) / (Motion.throw(m.k, Motion.ordinary(), Motion.ordinary()).share + 0.2), 0.3, 1.5) - 1)), -45, 30)
+		else:
+			m.tilt = clampi(D.jround(14 * (toward if m.k in PUSHES else -toward)), -14, 14)
 		change += m.tilt
 	if m.k in ["hip", "shoulder", "sacrifice"]:
 		# Their whole weight has to come off the ground.

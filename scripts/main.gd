@@ -71,7 +71,6 @@ func _ready() -> void:
 		s.visible = false
 		s.size_flags_vertical = SIZE_EXPAND_FILL
 		_content.add_child(s)
-	career.load_saved()
 	show_camp()
 
 
@@ -152,17 +151,14 @@ func start_duel(mode: String) -> void:
 	_bout.begin()
 
 
-## The style and goal the player last asked suggestions to follow.
+## The style the player last asked suggestions to follow.
 func advice() -> Dictionary:
 	var saved := ConfigFile.new()
 	saved.load(prefs_path)
 	var order := Tactics.new_order()
 	var style: String = str(saved.get_value("advice", "style", ""))
-	var goal: String = str(saved.get_value("advice", "goal", ""))
 	if Tactics.STYLES.has(style):
 		order.style = style
-	if Tactics.GOALS.has(goal):
-		order.goal = goal
 	return order
 
 
@@ -170,7 +166,6 @@ func set_advice(order: Dictionary) -> void:
 	var saved := ConfigFile.new()
 	saved.load(prefs_path)
 	saved.set_value("advice", "style", order.style)
-	saved.set_value("advice", "goal", order.goal)
 	saved.save(prefs_path)
 
 
@@ -192,6 +187,16 @@ func withdraw() -> void:
 	show_camp(0, "You withdrew. No silver earned.")
 
 
+## The fight gets its keys first, so a button clicked earlier cannot take the arrows.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and _screen == _bout and not _overlay.visible and event.keycode != KEY_F11:
+		# With Num Lock off the pad sends arrows. Where the key sits still tells them apart.
+		var pad: bool = event.physical_keycode >= KEY_KP_0 and event.physical_keycode <= KEY_KP_9
+		var code: int = event.physical_keycode if pad else event.keycode
+		if (not event.echo or code in _bout.ARROWS) and _bout.shortcut(code):
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
@@ -202,9 +207,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode != KEY_ESCAPE:
 			return
 		close_modal()
-	elif _screen == _bout:
-		if not _bout.shortcut(event.keycode):
-			return
 	elif _screen == _setup and event.keycode == KEY_ESCAPE:
 		show_camp()
 	else:
@@ -273,5 +275,5 @@ func confirm(title: String, question: String, yes: String, action: Callable) -> 
 
 func show_rules() -> void:
 	var body := open_modal("How to duel", 720)
-	body.add_child(Kit.text("Arrows or W A S D walk one square on squares, and Q E Z C or the number pad go diagonally. Walking into them opens your blows\nKeys: 1 to 9 choose a move · G goes through the lists of moves (Q and E without squares) · R or Space rests · L opens the full log · Backspace goes back · Escape opens the menu · F11 toggles full screen", 14, Kit.MINT))
+	body.add_child(Kit.text("The number pad walks one square, diagonals included, and 5 rests. Walking into them opens your blows\nKeys: arrows move between the choices and Enter plays one · 1 to 9 play a move directly · G or E goes through the lists of moves, Q goes back through them · R or Space rests · L opens the full log · Backspace goes back · Escape opens the menu · F11 toggles full screen", 14, Kit.MINT))
 	body.add_child(Kit.rich(RulesText.TEXT, 15))

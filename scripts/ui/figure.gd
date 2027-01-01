@@ -125,7 +125,7 @@ func _get_tooltip(at: Vector2) -> String:
 	if hurt:
 		words += "\n" + D.cap(", ".join(hurt))
 	if q in _targets:
-		words += "\nClick to aim here"
+		words += "\nClick to go for it"
 	if summary != "":
 		words += "\n\n" + summary
 	return words

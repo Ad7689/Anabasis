@@ -1,11 +1,12 @@
 extends VBoxContainer
 ## A live bout on one page: the ring with a small body in each top corner, your
 ## moves below it, and the combat log down the whole right side. On squares the
-## arrow keys walk. Every other move is picked by hand.
+## numpad walks. Every other move is picked by hand.
 
 const D = preload("res://scripts/data.gd")
 const Offers = preload("res://scripts/offers.gd")
 const Tactics = preload("res://scripts/tactics.gd")
+const Replay = preload("res://scripts/ui/replay.gd")
 const Kit = preload("res://scripts/ui/kit.gd")
 const Art = preload("res://scripts/ui/art.gd")
 const PixelView = preload("res://scripts/ui/pixel_view.gd")
@@ -17,14 +18,11 @@ const GRIPS := ["grab", "cradle", "single", "reinforce"]
 const SPENT := 96.0         ## Limb fatigue at which the rules open a hand.
 const WALK := 70.0          ## Walking speed, in art pixels per second.
 const LUNGE := 190.0        ## Milliseconds a lunge takes on screen.
-const STEPS := {KEY_RIGHT: Vector2.RIGHT, KEY_D: Vector2.RIGHT, KEY_LEFT: Vector2.LEFT, KEY_A: Vector2.LEFT,
-	KEY_UP: Vector2.UP, KEY_W: Vector2.UP, KEY_DOWN: Vector2.DOWN, KEY_S: Vector2.DOWN,
-	KEY_KP_6: Vector2.RIGHT, KEY_KP_4: Vector2.LEFT, KEY_KP_8: Vector2.UP, KEY_KP_2: Vector2.DOWN,
-	KEY_KP_9: Vector2(1, -1), KEY_KP_7: Vector2(-1, -1), KEY_KP_3: Vector2(1, 1), KEY_KP_1: Vector2(-1, 1),
-	KEY_Q: Vector2(-1, -1), KEY_E: Vector2(1, -1), KEY_Z: Vector2(-1, 1), KEY_C: Vector2(1, 1),
-	KEY_HOME: Vector2(-1, -1), KEY_PAGEUP: Vector2(1, -1), KEY_END: Vector2(-1, 1), KEY_PAGEDOWN: Vector2(1, 1)}
+const STEPS := {KEY_KP_6: Vector2.RIGHT, KEY_KP_4: Vector2.LEFT, KEY_KP_8: Vector2.UP, KEY_KP_2: Vector2.DOWN,
+	KEY_KP_9: Vector2(1, -1), KEY_KP_7: Vector2(-1, -1), KEY_KP_3: Vector2(1, 1), KEY_KP_1: Vector2(-1, 1)}
+const ARROWS := [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]
 const OFFERS := 4           ## Suggestions shown at once.
-const BELOW := 250.0        ## Least height of the moves, so the ring keeps its size.
+const BELOW := 250.0        ## Height of everything under the ring. It never changes, so neither does the ring.
 
 var app
 var g                       ## The Duel being shown.
@@ -36,10 +34,14 @@ var _undo := []
 var _scene
 var _stage := Control.new() ## Holds the ring.
 var _room = null            ## The scenery currently painted.
+var _all := []              ## Every legal move right now.
 var _shown := []            ## The moves on screen, in shortcut order.
+var _cards := []            ## The button of each, with its own colors.
+var _columns := 3
+var _at := 0                ## The move the arrow keys are on.
 var _hint = null
 var _why := {}              ## Move id to the opening it uses.
-var _order := {}            ## The style and goal suggestions follow.
+var _order := {}            ## The style and the body part suggestions follow.
 var _mind := {}             ## What the plan behind them remembers, and what it will after this turn.
 var _next_mind := {}
 var _shove := {}            ## The lunge being drawn.
@@ -71,6 +73,7 @@ func begin() -> void:
 	g = app.duel
 	_undo.clear()
 	_order = app.advice()
+	_order.part = ""
 	_mind = Tactics.new_mind()
 	_next_mind = _mind
 	_group = ""
@@ -106,6 +109,7 @@ func _choose(m: Dictionary, aimed := false) -> void:
 		"foe": g.foe.harm != before[1], "hurt": g.you.harm != before[0]}
 	_group = ""
 	_aim_site = ""
+	_at = 0
 	render()
 
 
@@ -141,18 +145,42 @@ func _go_back() -> void:
 	_group = s[1]
 	_last = s[2]
 	_mind = s[3]
+	_at = 0
 	render()
+
+
+## Parts of the opponent that suggestions can go for.
+func _parts() -> Array:
+	return D.PARTS.filter(func(q): return not g.broken(g.foe, q))
+
+
+## Suggestions keep to this part until it is cleared or ruined. "" means any.
+func _target(part: String) -> void:
+	_order.part = part
+	_mind = Tactics.new_mind()
+	_tab("")
+
+
+func _next_target() -> void:
+	var parts := [""] + _parts()
+	_target(parts[(parts.find(_order.part) + 1) % parts.size()])
 
 
 func _tab(group: String) -> void:
+	if group == "Strike" and _group != "Strike" and _order.part != "":
+		_aim_region = _order.part
+		_aim_site = ""
 	_group = group
-	render()
+	_at = 0
+	render(true)
 
 
 ## Returns true when the key did something.
 func shortcut(key: int) -> bool:
 	if key == KEY_L:
 		_logbook()
+	elif key == KEY_V and not g.film.is_empty():
+		_watch()
 	elif key == KEY_ESCAPE:
 		_menu()
 	elif key == KEY_BACKSPACE:
@@ -163,9 +191,13 @@ func shortcut(key: int) -> bool:
 		_go(STEPS[key])
 	elif key >= KEY_1 and key <= KEY_9:
 		_pick(key - KEY_1)
-	elif key >= KEY_KP_1 and key <= KEY_KP_9:
-		_pick(key - KEY_KP_1)
-	elif key == KEY_R or key == KEY_SPACE:
+	elif key in ARROWS:
+		_walk_cards(key)
+	elif key in [KEY_ENTER, KEY_KP_ENTER]:
+		_pick(_at)
+	elif key == KEY_T and _hint == null:
+		_next_target()
+	elif key in [KEY_R, KEY_SPACE, KEY_KP_5, KEY_CLEAR]:
 		_rest()
 	elif key in [KEY_Q, KEY_E, KEY_G]:
 		var open := _open_groups(g.moves(g.you, g.foe))
@@ -173,6 +205,31 @@ func shortcut(key: int) -> bool:
 	else:
 		return false
 	return true
+
+
+## Moves the highlight to the next card that way, if there is one.
+func _walk_cards(key: int) -> void:
+	var to: int = _at + {KEY_LEFT: -1, KEY_RIGHT: 1, KEY_UP: -_columns, KEY_DOWN: _columns}[key]
+	if key == KEY_DOWN and to >= _cards.size() and _at / _columns < (_cards.size() - 1) / _columns:
+		to = _cards.size() - 1
+	if to >= 0 and to < _cards.size():
+		_at = to
+		_light()
+
+
+## Lights the card the arrow keys are on.
+func _light() -> void:
+	for i in _cards.size():
+		var x: Array = _cards[i]
+		Kit.mark(x[0], Color("2b4644") if i == _at else x[1], Color("85ccbb") if i == _at else x[2], Kit.PAPER)
+	if _at < _cards.size():
+		_preview(_shown[_at])
+		var card: Control = _cards[_at][0]
+		var up := card.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			up.ensure_control_visible.call_deferred(card)
 
 
 func _rest() -> void:
@@ -244,7 +301,12 @@ func _click_ring(event: InputEvent) -> void:
 
 # ── The page ────────────────────────────────────────────────────
 
-func render() -> void:
+## same: nothing has happened since the last time, so the moves are still right.
+func render(same := false) -> void:
+	if _order.part != "" and g.broken(g.foe, _order.part):
+		_order.part = ""
+	if not same or _all.is_empty():
+		_all = g.moves(g.you, g.foe)
 	if _stage.get_parent() != null:
 		_stage.get_parent().remove_child(_stage)
 	for c in _stage.get_children():
@@ -287,6 +349,8 @@ func _menu() -> void:
 		body.add_child(Kit.button(words, action, 16, on))
 	add.call("Resume  [Esc]", app.close_modal)
 	add.call("Full log  [L]", _logbook)
+	if not g.film.is_empty():
+		add.call("Watch the last exchange  [V]", _watch)
 	add.call("Inspect your body", _inspect.bind(g.you))
 	add.call("Inspect " + g.foe.name + "’s body", _inspect.bind(g.foe))
 	if g.squares:
@@ -300,6 +364,19 @@ func _menu() -> void:
 		add.call("New duel", leave)
 	elif not g.finished():
 		add.call("Withdraw", leave)
+
+
+## The last blow, shove or throw, seen from the side.
+func _watch() -> void:
+	var x: Dictionary = g.film
+	var body: VBoxContainer = app.open_modal("The last exchange", 680)
+	var mine: Color = Kit.TEAL
+	var theirs: Color = Kit.RED
+	body.add_child(Replay.new(g.Motion.play(x), [mine, theirs] if x.mine else [theirs, mine], [x.tool != null, x.other]))
+	body.add_child(Kit.text("Tick %d, at half speed. Bodies start from an even stance." % x.t, 15, Kit.MUTED))
+	for who in [["a", x.mine], ["b", not x.mine]]:
+		var s: Array = x[who[0]].s
+		body.add_child(Kit.text("%s: %d kilograms. Strength left: torso %d%%, arms %d%% and %d%%, legs %d%% and %d%%." % (["You" if who[1] else g.foe.name, roundi(x[who[0]].kilos)] + s.map(func(n): return roundi(n * 100))), 15, mine if who[1] else theirs))
 
 
 ## What each fighter has learned with the weapon in hand.
@@ -346,17 +423,19 @@ func _icon(a) -> void:
 		lines.append(" ".join(g.Rivals.known(g.Rivals.of(a))))
 	var targets := []
 	if not mine and not g.finished():
-		targets = _targets().map(func(m): return m.q)
-	var chosen: String = "" if mine else _aim_region if _group == "Strike" else ""
+		targets = _targets().map(func(m): return m.q) if _group == "Strike" else _parts()
+	var chosen: String = "" if mine else _aim_region if _group == "Strike" else _order.part
 	var figure = Figure.new(g, a, targets if mine or targets else ["none"], chosen, 3.0)
 	figure.summary = "\n".join(lines)
 	figure.picked.connect(func(q):
 		if mine:
 			_inspect(a)
-		elif q in targets:
+		elif q in targets and _group == "Strike":
 			_aim_region = q
 			_aim_site = ""
-			_tab("Strike"))
+			_tab("Strike")
+		elif q in targets:
+			_target("" if q == _order.part else q))
 	figure.name = "Icon" + ("You" if mine else "Foe")
 	_stage.add_child(figure)
 	var wide: float = figure.custom_minimum_size.x
@@ -421,7 +500,7 @@ func _timing() -> Control:
 	if g.flank != null:
 		var side_bar := TimeBar.new(Color("df9ede"))
 		side_bar.set_times(g.flank.next - g.t, 0)
-		var turn = g._find(g.moves(g.you, g.foe), "pivot")
+		var turn = g._find(_all, "pivot")
 		var near: bool = g._gap(g.feet.flank, g.feet.you) <= 1
 		var words: Control = Kit.text(g.flank.name + (" attacks" if near else " comes closer") + (" in " + D.ticks(g.flank.next - g.t) if g.expert else "") + ".", 16, Color("e9b8e8"))
 		if turn != null:
@@ -568,15 +647,16 @@ func _back_button() -> Button:
 
 
 func _targets() -> Array:
-	return g.moves(g.you, g.foe).filter(func(m): return m.group == "Strike" or m.k == "bite")
+	return _all.filter(func(m): return m.group == "Strike" or m.k == "bite")
 
 
 func _open_groups(all: Array) -> Array:
-	return GROUPS.filter(func(x): return x == "" or all.any(func(m): return m.group == x))
+	return GROUPS.filter(func(x): return x == "" or all.any(func(m): return m.group == x and not Offers.walks(m)))
 
 
 func _controls(v: VBoxContainer) -> void:
-	var all: Array = g.moves(g.you, g.foe)
+	# Plain steps belong to the numpad.
+	var all: Array = _all.filter(func(m): return not Offers.walks(m))
 	var open := _open_groups(all)
 	if _group not in open:
 		_group = ""
@@ -594,9 +674,11 @@ func _controls(v: VBoxContainer) -> void:
 		"":
 			_hint = g.hint()
 			# Rest has its own button, so it is only offered when it is the lesson.
-			var offers: Dictionary = Offers.directed(g, OFFERS, _order, _mind)
+			var offers: Dictionary = Offers.directed(g, OFFERS, _order, _mind, _all)
 			_shown = offers.moves
 			_next_mind = offers.mind
+			if offers.missing and _hint == null:
+				v.add_child(Kit.text("Nothing good reaches their %s from here." % D.region_name(_order.part), 14, Kit.MUTED))
 			if _hint != null:
 				_shown = ([_hint] + _shown.filter(func(m): return m.k != _hint.k)).slice(0, OFFERS)
 			else:
@@ -611,23 +693,26 @@ func _controls(v: VBoxContainer) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	var cards := []
+	_cards = []
 	for i in _shown.size():
 		cards.append(_move_card(i))
+	_at = clampi(_at, 0, maxi(0, _shown.size() - 1))
 	var columns := 3 if _group == "Strike" else 2
+	_columns = columns
+	_light()
 	while cards.size() < columns:
 		cards.append(Control.new())
 	var grid := Kit.grid(cards, columns, 8)
 	grid.size_flags_horizontal = SIZE_EXPAND_FILL
 	if _group == "":
-		# Suggestions always show whole. The ring gives up the space.
-		scroll.free()
-		v.add_child(grid)
+		scroll.add_child(grid)
+		v.add_child(scroll)
+		if _shown.size() < 3 and g.apart() > 1:
+			v.add_child(Kit.text("Move with the number pad.", 14, Kit.MUTED))
 		v.add_child(_more(open))
 		return
 	scroll.add_child(grid)
 	v.add_child(scroll)
-	# Room for two rows before anything has to scroll.
-	scroll.custom_minimum_size.y = minf(grid.get_combined_minimum_size().y, 140)
 
 
 ## The quiet row under the suggestions.
@@ -636,24 +721,35 @@ func _more(open: Array) -> Control:
 	rest.tooltip_text = "Catch your breath. Recovers up to 32 body fatigue and 40 from each limb."
 	if g.you.fat >= 35 or g.you.load.values().max() >= 50:
 		Kit.mark(rest, Color("3b3024"), Color("f1b965"), Color("ffcc7f"))
-	var more := Kit.small_button("More moves  [G]" if g.squares else "More moves  [E]", func(): _tab(open[1]))
+	var more := Kit.small_button("More moves  [G]", func(): _tab(open[1]))
 	more.disabled = open.size() < 2
 	var parts := [more, rest]
 	if _hint == null:
 		var gap := Control.new()
 		gap.size_flags_horizontal = SIZE_EXPAND_FILL
 		parts.append_array([gap, _setting("Style", Tactics.STYLES.keys(), Tactics.STYLES.keys(), "style", Tactics.STYLES[_order.style]),
-			_setting("Goal", Tactics.GOALS.keys(), Tactics.GOALS.values().map(func(x): return x[0]), "goal", "What the suggested moves work toward.")])
+			_target_button()])
 	return Kit.row(parts, 8)
 
 
-## What the suggestions should aim for. Every other move stays under More moves.
+## Names the chosen part. Clicking their body sets it too.
+func _target_button() -> Button:
+	var part: String = _order.part
+	var b := Kit.small_button("Target: %s  [T]" % ("Any" if part == "" else D.cap(D.region_name(part))), _next_target)
+	b.name = "Target"
+	b.tooltip_text = "Click a part of their body, in the corner of the picture, to see moves that go for it. Click it again to clear."
+	if part != "":
+		Kit.mark(b, Color("3b3024"), Color("f1b965"), Color("ffcc7f"))
+	return b
+
+
+## How the suggestions should fight. Every other move stays under More moves.
 func _setting(title: String, ids: Array, names: Array, key: String, tip: String) -> OptionButton:
 	var o := Kit.options(names.map(func(x): return title + ": " + x), ids.find(_order[key]), func(i: int):
 		_order[key] = ids[i]
 		_mind = Tactics.new_mind()
 		app.set_advice(_order)
-		render())
+		render(true))
 	o.name = title
 	o.tooltip_text = tip
 	# Number and arrow keys belong to the fight.
@@ -693,12 +789,12 @@ func _aim(v: VBoxContainer) -> void:
 		parts.add_child(_chip(D.cap(D.region_name(x)), func():
 			_aim_region = x
 			_aim_site = ""
-			render(), x == _aim_region, D.ZONES[x].any(hurt)))
+			render(true), x == _aim_region, D.ZONES[x].any(hurt)))
 	var spots := HFlowContainer.new()
 	for x in [""] + sites:
 		spots.add_child(_chip("Anywhere" if x == "" else D.cap(x), func():
 			_aim_site = x
-			render(), x == _aim_site, x != "" and hurt.call(x)))
+			render(true), x == _aim_site, x != "" and hurt.call(x)))
 	for flow in [parts, spots]:
 		flow.add_theme_constant_override("h_separation", 5)
 		flow.add_theme_constant_override("v_separation", 4)
@@ -800,6 +896,8 @@ func _motion_note(m: Dictionary) -> String:
 		out.append("Weight, footing and the way they are moving: %+d points of chance." % m.tilt)
 	if m.get("rushed", 0) > 0:
 		out.append("You are still moving: −%d points of chance." % m.rushed)
+	if m.has("control") and g.lifted(g.foe) != "":
+		out.append("Their arm is lifted to swing, so that side is bare.")
 	if m.get("outweighed", 0) > 0:
 		out.append("The blow is heavy for what you are holding: −%d points of chance." % m.outweighed)
 	if m.has("under"):
@@ -808,7 +906,7 @@ func _motion_note(m: Dictionary) -> String:
 		out.append("Toward your bad leg, so it is slower.")
 	if m.k == "shove":
 		var force: float = g.shove_force(g.you, g.foe, m.power)
-		out.append("They are too heavy or too steady to move from here." if force < 0.5 else "Hard enough to throw them two squares." if force >= 1.35 else "Hard enough to move them a square.")
+		out.append("They are too heavy or too steady to move from here." if force < 0.5 else "Hard enough to throw them two squares." if force >= 1.5 else "Hard enough to move them a square.")
 	if m.group == "Strike" and g.carry(g.you, m.k, m.p) >= g.STUMBLE:
 		out.append("A miss will carry you a square past them.")
 	if g.sore(g.you, m):
@@ -844,11 +942,20 @@ func _short(m: Dictionary) -> String:
 	return D.cap(g.phrase(g.you, m))
 
 
+## The move in words. Your own weapon goes without saying when only one hand has one.
+func _title(m: Dictionary) -> String:
+	var words: String = D.cap(g.phrase(g.you, m))
+	var weapon: String = g.you.weap.get(m.p, "")
+	return words.replace(" with your " + weapon, "") if weapon != "" and D.ARMS.filter(func(p): return g.you.weap[p] != "").size() == 1 else words
+
+
 func _move_card(i: int) -> Control:
 	var m: Dictionary = _shown[i]
 	var gold: bool = _hint != null and m.id == _hint.id
 	var v := Kit.column(4)
-	var title := Kit.text(_short(m) if _group == "Strike" else D.cap(g.phrase(g.you, m)), 16, Color("ffda98") if gold else Kit.PAPER)
+	var title := Kit.text(_short(m) if _group == "Strike" else _title(m), 16, Color("ffda98") if gold else Kit.PAPER)
+	title.max_lines_visible = 2
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var line := [title]
 	# A certain move needs no number.
 	if m.chance < 100 or _odds(m) == "Slips":
@@ -862,8 +969,6 @@ func _move_card(i: int) -> Control:
 		line.push_front(key)
 	v.add_child(Kit.row(line, 9))
 	var why: String = _why.get(m.id, "")
-	if why != "":
-		v.add_child(Kit.text(why, 14, Color("ffda98")))
 	# Speed, and a warning only when the move would wear a limb out. Pointing at
 	# the card tells the rest.
 	var order := _order_of(m)
@@ -882,15 +987,30 @@ func _move_card(i: int) -> Control:
 		v.add_child(Kit.spacer())
 		v.get_child(-1).size_flags_vertical = SIZE_EXPAND_FILL
 		v.add_child(Kit.row(notes))
+	# One line only: why the card is here, or what is wrong with it.
 	var warning := _grip_warning(m)
-	if warning != "":
-		v.add_child(Kit.text(warning, 13, Kit.RED))
-	var card := Kit.card(v, _pick.bind(i), Color("332c22") if gold else Color("22292b"), Color("d6aa62") if gold or why != "" else Color("3c4342"), 10)
+	if warning != "" or why != "":
+		var line_ := Kit.text(warning if warning != "" else why, 14, Kit.RED if warning != "" else Color("ffda98"))
+		line_.max_lines_visible = 1
+		line_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if notes and notes[0] is Label:
+			notes[0].size_flags_horizontal = SIZE_SHRINK_BEGIN
+			notes[0].autowrap_mode = TextServer.AUTOWRAP_OFF
+			line_.size_flags_horizontal = SIZE_EXPAND_FILL
+			v.get_child(-1).add_child(line_)
+			v.get_child(-1).move_child(line_, 1)
+		else:
+			v.add_child(line_)
+	var card := Kit.card(v, _pick.bind(i), Color("332c22") if gold else Color("22292b"), Color("d6aa62") if gold or why != "" else Color("3c4342"), 8)
 	var b: Button = card.get_child(0)
-	b.tooltip_text = _details(m)
-	b.mouse_entered.connect(_preview.bind(m))
+	b.focus_mode = Control.FOCUS_NONE
+	_cards.append([b, Color("332c22") if gold else Color("22292b"), Color("d6aa62") if gold or why != "" else Color("3c4342")])
+	b.mouse_entered.connect(func():
+		# Only written when someone points at it.
+		if b.tooltip_text == "":
+			b.tooltip_text = _details(m)
+		_preview(m))
 	b.mouse_exited.connect(_preview.bind(null))
-	b.focus_entered.connect(_preview.bind(m))
 	return card
 
 
@@ -907,7 +1027,7 @@ func _inspect(a) -> void:
 	var right := Kit.column(8)
 	body.add_child(Kit.row([left, right], 24))
 	_facts(left, [["Blood remaining", str(int(ceil(a.blood))) + "%"], ["Blood loss per 100 ticks", str(g.loss(a)) + "%"],
-		["Fatigue cost from blood loss", "×%.2f" % g.blood_cost(a)], ["Pain", str(mini(100, a.pain)) + " of 100"],
+		["Fatigue cost from blood loss", "×%.2f" % g.blood_cost(a)], ["Pain", str(mini(100, a.pain)) + " of 100"], ["Pulse", "%d beats a minute" % roundi(a.get("pulse", 80.0))], ["Breath", "%d%%" % roundi(a.get("air", 100.0))],
 		["Coat padding left", str(D.jround(a.coat * 100)) + "%"]])
 	if g.squares:
 		_facts(left, [["Stronger hand", "Left" if g.main_arm(a) == "L arm" else "Right"], ["Weight carried", "%.1f kilograms" % g.burden(a)], ["Skill with this weapon", str(g._hand_skill(a))], ["Grappling skill", "%d%%" % D.jround(g.grappling(a) * 100)]])

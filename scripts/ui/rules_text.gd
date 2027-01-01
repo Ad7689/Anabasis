@@ -1,10 +1,10 @@
 extends RefCounted
 
 const TEXT := """[b]You wear teal. Your opponent wears red.[/b]
-In the arena, collect your purse after each bout to save your result. Shop for gear or train between fights. Win eight bouts to become champion. Practice fights are separate. You start at the bottom. In practice, select New duel to change fighters. For a consistent opening, turn off the option to vary Orra’s opening. Select Inspect under either fighter for injuries and fatigue. Time only passes when you choose a move. Go back undoes your last move and everything that followed it, even after victory or defeat. Trying the same move again uses a fresh roll. Repeat to undo earlier moves. Starting another duel clears this history.
+In the arena, collect your purse after each bout. Closing the game ends the run, and the next launch starts a new one. Shop for gear or train between fights. Win eight bouts to become champion. Practice fights are separate. You start at the bottom. In practice, select New duel to change fighters. For a consistent opening, turn off the option to vary Orra’s opening. Select Inspect under either fighter for injuries and fatigue. Time only passes when you choose a move. Go back undoes your last move and everything that followed it, even after victory or defeat. Trying the same move again uses a fresh roll. Repeat to undo earlier moves. Starting another duel clears this history.
 
 [b]Moving[/b]
-The arrow keys or WASD walk one square. Q, E, Z and C walk diagonally. Walking into your opponent takes no time and opens your blows. G goes through the lists of moves, the number keys pick one, and Space rests.
+The number pad walks one square in any of eight directions, and 5 rests. Steps are not in the lists of moves. Walking into your opponent takes no time and opens your blows. The arrow keys move between the choices and Enter plays the lit one. The number keys above the letters play one directly. G goes through the lists of moves, and Space rests.
 
 [b]Weapons and armor[/b]
 Long, heavy or tip-heavy weapons hit harder but are slower and more tiring. Edges and points skid off metal. Blunt heads work through it. Faces, hands, feet and joints are never covered. Hard blows wear weapons and armor down, and a weapon can break. Everything is repaired after the bout.
@@ -64,7 +64,10 @@ The second one walks on squares of their own and strikes when they reach you. Ke
 An attack does not stop because its target moved. The attacker follows one square, or turns, and the blow still comes, but strays much more and has less force. Weapon skill lowers the cost. Only someone two squares beyond reach is safe. If their step is already on its way, the odds on the card include this and the card says "They move first."
 
 [b]Bodies in motion[/b]
-Fighters keep some of their pace after a step or a rush. Pace adds force to a blow, makes turning back slow, and makes it harder to parry. Pull someone the way they are already going and a throw is easier. A heavy miss can drag you past your target, or into a wall. A shove depends on weight, footing and pace. Heavy blows can drive people back.
+Fighters keep some of their pace after a step or a rush. Pace adds force to a blow, makes turning back slow, and makes it harder to parry. Pull someone the way they are already going and a throw is easier. Every blow, miss, shove and throw is worked out with two jointed bodies that have weight, muscles and feet that grip. Someone pushed too hard steps to stay up, and falls if their feet cannot catch up. Tired, hurt or light fighters fall sooner. So does anyone standing in blood. A heavy miss can drag you past your target, off your feet or into a wall. An arm lifted for a heavy swing leaves that side bare. Press V to watch the last exchange from the side.
+
+[b]Heart and lungs[/b]
+The pulse rises with effort, pain and lost blood. A fast heart empties wounds sooner, and falling pressure slows them again. A punctured lung or a racing pulse leaves you short of breath, which weakens every muscle. Inspect a body to see both.
 
 [b]Energy and muscles[/b]
 Every blow runs on one budget. Your muscles do the work, part of it reaches the weapon, and the rest is lost in moving your own body. What the blow carries cuts, breaks, dents armor or pushes them back. If it misses, you have to stop it yourself. Pain, blood lost and overall fatigue are the numbers beside each body. Higher is worse. At 100% pain or 65% blood lost a fighter passes out. Arms, legs and the torso also tire on their own, and darken from the top. A swing starts in the legs and turns through the torso, so when those are spent it is weaker and slower, even with a fresh arm.
@@ -78,8 +81,9 @@ Everyone has a stronger hand. A weapon in the other one is much slower, weaker a
 [b]Ground and wounds[/b]
 Blood and dropped weapons make bad footing. A bad leg makes steps toward that side slow and leaves you easier to move. Hurt ribs make heavy effort painful. Blood from the brow blinds one eye until you rest, and anyone on a blind side counts as beside you. A broken stool leaves a leg you can fight with.
 
-[b]Style and goal[/b]
-Under the suggested moves you can set a style and a goal. The first card is then the next step of a plan, and others serve the same end. Any opening still shows. Balanced with any way to win gives the usual mix.
+[b]Style and target[/b]
+Click a part of your opponent's body in the corner, or press T, and the suggested moves go for that part. Click it again to clear it. It also clears once that part is ruined. If nothing good reaches it, the cards stay general.
+The style sets what kind of moves you are shown. Press brings heavy and running attacks. Counter brings parries, feints and precise cuts. Grapple brings holds, throws and locks. Dirty brings bites, kicks, ash and the post. Balanced mixes everything. When a blow is coming, one card can be a defense, except in Press.
 
 [b]Wrestling an armed fighter[/b]
 Getting hold of someone with a weapon is hard. A ready weapon costs you up to 45 points of chance, and an armed fighter who is busy, recovering or off balance up to 25. Grappling skill cancels that. Grip and strength add to it. If you reach for a ready weapon and miss, you are left open. Holding the arm with the weapon removes the danger. Inspect a fighter to see their skill.

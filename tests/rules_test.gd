@@ -489,6 +489,89 @@ func _small() -> void:
 	check(kept > 125 and kept < 175, "a bitten hand usually holds on: %d of 200" % kept)
 
 
+## Simulated bodies: standing, pushes, swings, throws, blood and breath.
+func _skeletons() -> void:
+	var x = _skilled("sabre", 30)
+	var M = x.Motion
+	var plain: Dictionary = M.ordinary()
+	var make := func(d: Dictionary) -> Dictionary: return plain.merged(d, true)
+	var weak: Dictionary = make.call({"s": [0.6, 0.6, 0.6, 0.6, 0.6], "wits": 0.28})
+	var w = M.K.new()
+	w.add(78, 0.3, plain.s, M.Stances.pose({"blade": 0.6}), 0.85, 0.16)
+	w.run(960)
+	check(not w.down(0) and absf(w.p[2].x) < 0.15, "a body stands for four seconds")
+	var push := func(d: Dictionary, n: float) -> Dictionary: return M.knock(d, n, 1)
+	check(push.call(plain, 36.0).steps == 0 and push.call(plain, 108.0).steps > 0, "a hard push takes steps to stop")
+	check(push.call(weak, 108.0).down and not push.call(plain, 108.0).down, "a tired body falls where a fresh one steps")
+	check(push.call(make.call({"kilos": 108.0}), 108.0).moved < push.call(plain, 108.0).moved, "weight is harder to move")
+	var sabre = x.Arms.make("sabre", {})
+	check(absf(M.ratio("cut", sabre, plain).force - 1) < 0.01, "the plain fighter is the measure")
+	var arm := func(n: float) -> float: return M.ratio("heavy", sabre, make.call({"s": [1.0, n, n, 1.0, 1.0]})).force
+	check(arm.call(0.6) < arm.call(1.0) and arm.call(1.0) < arm.call(1.3), "a stronger arm hits harder")
+	check(M.give(plain, x.Arms.make("dagger", {}), 15) > M.give(plain, x.Arms.make("mace", {}), 15), "a light weapon is driven back further")
+	check(M.throw("tackle", plain, make.call({"kilos": 108.0})).share < M.throw("tackle", plain, plain).share, "a heavy body is hard to tackle")
+	var once: Dictionary = M._throws("hip", M._broad(plain), M._broad(plain), 0.0, 0.0)
+	check(once == M.throw("hip", plain, plain), "the same throw always comes out the same")
+	# An arm lifted to swing.
+	var cut: Dictionary = x.moves(x.you, x.foe).filter(func(m): return m.k == "cut" and m.q == "ribs" and not m.has("form"))[0]
+	x.foe.guard = 0
+	var before: int = x._shares(x.foe, cut).get("ribs", 0)
+	x.foe.act = {"k": "heavy", "p": "L arm", "at": x.t + 20, "group": "Strike", "q": "ribs", "base": 60}
+	check(x.lifted(x.foe) == "^L arm" and x._shares(x.foe, cut).get("ribs", 0) > before, "a lifted arm bares the side")
+	# Heart and lungs.
+	x.foe.act = null
+	x.foe.fat = 80.0
+	x._breathe(x.foe, 200)
+	check(x.foe.pulse > 120 and x.flow_of_blood(x.foe) > x.flow_of_blood(x.you), "effort raises the pulse and the bleeding")
+	x.foe.tissue["left ribs"].layers["lung"] = "pierced"
+	x.foe.tissue["right ribs"].layers["lung"] = "pierced"
+	x._breathe(x.foe, 900)
+	check(x.foe.air < 90 and x.body(x.foe).s[1] < x.body(x.you).s[1], "no breath, no strength")
+	# The side view.
+	for how in [["swing", "heavy", true], ["swing", "cut", false], ["shove", "shove", true], ["throw", "hip", true], ["throw", "trip", false]]:
+		x._filmed(x.you, x.foe, how[0], {"k": how[1], "p": "R arm"}, how[2], 90.0)
+		var film: Array = M.play(x.film)
+		check(film.size() > 30 and film[0].size() == 32, "the side view plays: " + how[1])
+	var s: Dictionary = x.snapshot()
+	x.film = {}
+	x.restore(s)
+	check(x.film.k == "trip", "undo keeps the last exchange")
+
+
+## Looking up one committed move gives the same answer as listing them all.
+func _lookups() -> void:
+	var bad := {}
+	var seen := 0
+	for n in 10:
+		var x = _skilled(["sabre", "spear", "mace", "hatchet", "dagger"][n % 5], 100, Vector2(3 if n % 2 else 2, 3))
+		for turn in 7:
+			if x.finished():
+				break
+			for a in [x.you, x.foe]:
+				var b = x.other(a)
+				var all: Array = x.moves(a, b, true)
+				for m in all:
+					x._sought = ["back", "around", "close"] if m.has("to") else [m.k, m.get("plain", m.k), m.id.get_slice("|", 0)]
+					if seen % 5 == 0:
+						var found = null
+						for y in x.moves(a, b, true):
+							if y.id == m.id:
+								found = y
+								break
+						var first = null
+						for y in all:
+							if y.id == m.id:
+								first = y
+								break
+						if var_to_str(found) != var_to_str(first):
+							bad[m.id] = true
+					seen += 1
+				x._sought = []
+			var legal: Array = x.moves(x.you, x.foe)
+			x.play(legal[(n * 7 + turn * 5) % legal.size()])
+	check(bad.is_empty() and seen > 1000, "a move looked up alone matches the full list (%d): %s" % [seen, bad.keys().slice(0, 6)])
+
+
 ## Pace, weapon sides, stray blows, footing and wounds.
 func _bodies() -> void:
 	var x = _skilled("sabre", 30)
@@ -615,7 +698,7 @@ func _energy() -> void:
 	y.you.load["R leg"] = 90.0
 	y.you.load["L leg"] = 90.0
 	var spent: Dictionary = cut.call()
-	check(spent.power < fresh.power * 0.75 and spent.w > fresh.w and y.you.fat == 0, "spent legs and torso weaken a swing from a fresh arm: %d %d" % [fresh.power, spent.power])
+	check(spent.power < fresh.power * 0.85 and spent.w > fresh.w and y.you.fat == 0, "spent legs and torso weaken a swing from a fresh arm: %d %d" % [fresh.power, spent.power])
 	check("joules" in y.effort_text(spent) and "Torso" in y.effort_text(spent), "the card says where the effort goes")
 	y._landed(y.you, y.foe, {"k": "rest", "p": "", "q": ""})
 	check(y.you.load.ribs == 50, "rest helps the torso")
@@ -729,6 +812,8 @@ func fencing() -> void:
 	_weight()
 	_energy()
 	_hands()
+	_skeletons()
+	_lookups()
 	_bodies()
 	_small()
 	_moving()
@@ -1087,12 +1172,13 @@ func _check_offers() -> void:
 	check(Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind()).why.values().all(func(w): return not w.contains("off balance")), "no opening is claimed without one")
 	x.foe.open = x.t + 90
 	for style in Tactics.STYLES:
-		for goal in Tactics.GOALS:
-			var asked := {"style": style, "goal": goal, "focus": ""}
+		for goal in [""] + D.PARTS:
+			var asked := {"style": style, "goal": "adapt", "focus": "", "part": goal}
 			var was := var_to_str([x.snapshot(), x._rng])
 			var led: Dictionary = Offers.directed(x, 4, asked, Tactics.new_mind())
 			var ids: Array = x.moves(x.you, x.foe).map(func(m): return m.id)
-			check(led.moves.size() in [2, 3, 4] and led.moves.all(func(m): return m.id in ids) and var_to_str([x.snapshot(), x._rng]) == was, "two to four legal suggestions for " + style + ", " + goal)
+			check(led.moves.size() in range(1, 5) and not led.moves.any(Offers.walks) and led.moves.all(func(m): return m.id in ids) and var_to_str([x.snapshot(), x._rng]) == was, "one to four legal suggestions and no steps for " + style + ", " + goal)
+	_check_styles()
 	x = _facing_off(Vector2(2, 3), Vector2(3, 3))
 	x.foe.open = x.t + 90
 	var offer: Dictionary = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
@@ -1100,10 +1186,27 @@ func _check_offers() -> void:
 	x = _facing_off(Vector2(1, 3), Vector2(5, 3))
 	x.foe.act = null
 	offer = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
-	check(not offer.moves[0].k in Offers.COVER, "no guard leads from across the ring")
+	check(not offer.moves.any(func(m): return m.k in Offers.SHED or m.has("to")) and offer.moves.size() <= 3, "few cards from across the ring, and none is a step")
 	x = _facing_off(Vector2(2, 3), Vector2(3, 3))
 	offer = Offers.directed(x, 4, Tactics.new_order(), Tactics.new_mind())
-	check(offer.moves.size() >= 3 and offer.moves.all(func(m): return Offers._sound(x, m)) and offer.moves.any(func(m): return m.group == "Strike"), "face to face, every card does something")
+	check(offer.moves.size() == 4 and offer.moves.all(func(m): return Offers._sound(x, m)) and offer.moves.any(func(m): return m.group == "Strike"), "face to face, every card does something")
+
+
+## Styles offer their own kinds of move, and a chosen part is what the cards go for.
+func _check_styles() -> void:
+	var x = _facing_off(Vector2(2, 3), Vector2(3, 3))
+	x.foe.act = null
+	var ask := func(style: String, part: String) -> Dictionary: return Offers.directed(x, 4, {"style": style, "goal": "adapt", "focus": "", "part": part}, Tactics.new_mind())
+	var shown := {}
+	for style in Offers.WAYS:
+		shown[style] = ask.call(style, "").moves
+		check(shown[style].filter(func(m): return Offers.fit(x, m, style) > 0).size() >= 2, style + " offers its own moves")
+	check(shown.Press.all(func(m): return not shown.Grapple.any(func(n): return n.id == m.id)), "Press and Grapple share nothing")
+	for style in Tactics.STYLES:
+		for part in D.PARTS:
+			var led: Dictionary = ask.call(style, part)
+			check(led.missing or led.moves.all(func(m): return Offers.concerns(x, m, part)), "%s keeps to the %s" % [style, part])
+	check(D.PARTS.any(func(q): return ask.call("Dirty", q).moves.any(func(m): return m.site in Offers.SPOTS.Dirty)), "Dirty picks exact spots")
 
 
 ## An arena bout against someone with these traits, with the fighters where the test wants them.

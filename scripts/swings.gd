@@ -31,6 +31,11 @@ const RAISED := {"shoulder": [22, 136, 22, 137, 7], "upper arm": [23, 130, 18, 1
 	"palm": [6, 150, 6, 151, 4.5], "thumb": [1.5, 150, 1.5, 152, 1.6], "index finger": [3, 155, 3, 157, 1.4], "middle finger": [5.2, 156, 5.2, 158, 1.4],
 	"ring finger": [7.5, 155.5, 7.5, 157.5, 1.4], "little finger": [9.7, 154, 9.7, 156, 1.4]}
 
+## An arm lifted for a heavy swing leaves its side bare.
+const LIFTED := {"shoulder": [21, 139, 22, 140, 7], "upper arm": [24, 143, 27, 156, 5.5], "elbow": [28, 161, 28, 162, 5], "forearm": [27, 165, 23, 173, 4.5], "wrist": [22, 175, 22, 176, 3.5],
+	"palm": [21, 179, 21, 180, 4.5], "thumb": [17, 178, 17, 180, 1.6], "index finger": [18.5, 182, 18.5, 184, 1.4], "middle finger": [20.8, 183, 20.8, 184, 1.4],
+	"ring finger": [23, 182.5, 23, 184, 1.4], "little finger": [25.2, 181, 25.2, 183, 1.4]}
+
 const SHOWS := {"jaw": Vector2(0, -3), "pelvis": Vector2(0, -3), "elbow": Vector2(0, -4), "wrist": Vector2(0, -3), "calf": Vector2(3.5, 0)}
 
 static var _maps := {}
@@ -53,6 +58,13 @@ static func zone(i: int) -> String:
 
 static func part_of(x: String) -> String:
 	return _zones[x]
+
+
+## Where an arm is. guard names a raised arm, or one lifted to swing after a "^".
+static func _limb(guard: String, side: String) -> Dictionary:
+	if guard == "" or guard.trim_prefix("^")[0].to_lower() != side[0]:
+		return LIMB
+	return LIFTED if guard[0] == "^" else RAISED
 
 
 ## A picture of the body: which spot is at each square centimeter. guard is the
@@ -89,9 +101,9 @@ static func _paint(guard: String, thick: int) -> PackedByteArray:
 		layers.append([x, MIDDLE[x]])
 	layers += _pair("eye", HALF.eye)
 	for side in ["left", "right"]:
-		var up: bool = guard != "" and side == D.full(guard).get_slice(" ", 0)
+		var arm := _limb(guard, side)
 		for x in LIMB:
-			layers.append([side + " " + x, _mirror(RAISED[x] if up else LIMB[x], side)])
+			layers.append([side + " " + x, _mirror(arm[x], side)])
 	for x in layers:
 		var a := Vector2(x[1][0], x[1][1])
 		var b := Vector2(x[1][2], x[1][3])
@@ -116,7 +128,7 @@ static func mark(x: String, guard: String) -> Vector2:
 		if HALF.has(part):
 			shape = _mirror(HALF[part], side)
 		else:
-			shape = _mirror((RAISED if guard != "" and side == D.full(guard).get_slice(" ", 0) else LIMB)[part], side)
+			shape = _mirror(_limb(guard, side)[part], side)
 	var middle := Vector2(shape[0] + shape[2], shape[1] + shape[3]) / 2
 	# Parts half covered by their neighbors are aimed at where they show.
 	for each in SHOWS:

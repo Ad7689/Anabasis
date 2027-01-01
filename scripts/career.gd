@@ -13,7 +13,7 @@ const MOST := 30            ## and the most any skill starts with.
 const POINTS := 4            ## Points a new fighter spends on ratings.
 const POINT := 5             ## What one is worth.
 
-var path := "user://arena.json"
+var path := ""             ## Where to keep the run. Nowhere for now: every launch starts a new one.
 var data = null            ## null until a fighter is chosen.
 var save_failed := false
 
@@ -133,6 +133,8 @@ static func withdraw(c: Dictionary, enemy_name: String, duration: int) -> void:
 
 
 func save() -> void:
+	if path == "":
+		return
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	save_failed = file == null
 	if file:
