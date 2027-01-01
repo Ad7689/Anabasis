@@ -8,6 +8,8 @@ const PixelView = preload("res://scripts/ui/pixel_view.gd")
 const Career = preload("res://scripts/career.gd")
 const Arms = preload("res://scripts/arms.gd")
 const Fencing = preload("res://scripts/fencing.gd")
+const Scars = preload("res://scripts/scars.gd")
+const Journey = preload("res://scripts/journey.gd")
 
 var app
 var _body := Kit.column(14)
@@ -21,11 +23,19 @@ func _init(main) -> void:
 	add_theme_constant_override("separation", 14)
 	var banner: Control = PixelView.new(240, 52, Art.vista, 1).as_banner(210)
 	add_child(banner)
-	var top := Kit.row([Kit.tag("RAFTERS", 32, Kit.GOLD), Kit.spacer(), Kit.small_button("Practice", app.show_setup), Kit.small_button("Rules", app.show_rules)], 8)
+	var top := Kit.row([Kit.tag("RAFTERS", 32, Kit.GOLD), Kit.spacer(), Kit.small_button("Title", _to_title), Kit.small_button("Practice", app.show_setup), Kit.small_button("Rules", app.show_rules)], 8)
 	top.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE, 10)
 	banner.add_child(top)
 	_body.size_flags_vertical = SIZE_EXPAND_FILL
 	add_child(_body)
+
+
+## A life on the road ends at the title, so that asks first.
+func _to_title() -> void:
+	if app.in_town():
+		app.confirm("Leave", "Abandon this life and go back to the title?", "Leave", app.show_title)
+	else:
+		app.show_title()
 
 
 func open(page := 0, note := "") -> void:
@@ -40,15 +50,15 @@ func open(page := 0, note := "") -> void:
 	side.size_flags_horizontal = SIZE_FILL
 	_body.add_child(_tall(Kit.row([side, _page], 20)))
 	var tabs := []
-	for i in [0, 5, 2, 1, 4, 3]:
-		var tab := Kit.button(["Arena", "Shop", "Body", "Record", "Smith", "Skills"][i], func(): open(i), 16, i == page)
-		if i == 5 and c.days > 0 and page not in [2, 5]:
+	for i in ([5, 2, 6, 1, 4] if app.in_town() else [0, 5, 2, 1, 4, 3]):
+		var tab := Kit.button(["Arena", "Shop", "Body", "Record", "Smith", "Skills", "Recover"][i], func(): open(i), 16, i == page)
+		if (i == 5 and c.days > 0 and page not in [2, 5, 6]) or (i == 6 and page != 6 and c.days > 0 and Journey.bad(app.run)):
 			Kit.mark(tab, Color("3b3024"), Color("f1b965"), Color("ffcc7f"))
 		tabs.append(tab)
-	_page.add_child(Kit.grid(tabs, 6))
+	_page.add_child(Kit.grid(tabs, tabs.size()))
 	if note != "":
 		_page.add_child(Kit.text(note, 15, Color("9bdfcd")))
-	[_arena, _shop, _school, _record, _smith, _skills][page].call(c)
+	[_arena, _shop, _school, _record, _smith, _skills, _recover][page].call(c)
 
 
 static func _count(n: int, word: String) -> String:
@@ -179,7 +189,7 @@ func _days(c: Dictionary, words: String) -> void:
 
 ## Every skill, what the chosen one has opened so far, and what comes next.
 func _skills(c: Dictionary) -> void:
-	_days(c, "A win gives three training days and a loss one. Fighting with a weapon also adds 2.")
+	_days(c, ("A town gives %d days and a won fight one." % Journey.TOWN_DAYS if app.in_town() else "A win gives three training days and a loss one.") + " Skills also grow from what you do in a fight.")
 	var id: String = c.weapon if _seen == null else _seen
 	var cells := []
 	for x in Fencing.SKILLS:
@@ -207,18 +217,64 @@ func _skills(c: Dictionary) -> void:
 	b.custom_minimum_size.x = 210
 	body.add_child(Kit.row([words, b], 14))
 	var steps := []
-	for x in Fencing.ladder(id):
-		var open_: bool = now >= x[0]
+	var all: Array = Fencing.ladder(id)
+	# A long list keeps to names, and says what the next ones are.
+	var long := all.size() > 11
+	var soon: int = Fencing.next(id, now)
+	for x in all:
+		var open_ := Fencing.open(c.skill, id, x)
 		var line := Kit.column(1)
 		line.add_child(Kit.text(x[1], 16, Color("ffda98") if open_ else Color("8f918b")))
-		line.add_child(Kit.text(x[2], 13, Kit.PAPER if open_ else Color("77756f")))
+		if not long or x[0] == soon:
+			line.add_child(Kit.text(x[2], 13, Kit.PAPER if open_ else Color("77756f")))
 		var at := Kit.tag(str(x[0]), 18, Kit.MINT if open_ else Color("77756f"))
 		at.custom_minimum_size.x = 34
 		at.size_flags_horizontal = SIZE_FILL
 		at.size_flags_vertical = SIZE_SHRINK_BEGIN
-		steps.append(Kit.row([at, line], 8))
-	body.add_child(Kit.grid(steps, 2, 9))
+		var step := Kit.row([at, line], 8)
+		if long:
+			step.tooltip_text = x[1] + ". " + x[2]
+			step.mouse_filter = MOUSE_FILTER_PASS
+		steps.append(step)
+	body.add_child(Kit.grid(steps, 3 if long else 2, 9))
+	if long:
+		body.add_child(Kit.text("Point at an attack to see what it does.", 13, Kit.MUTED))
 	_page.add_child(_tall(Kit.panel(body)))
+
+
+## Wounds to mend and nerve to settle, in a town on the road.
+func _recover(c: Dictionary) -> void:
+	var run: Dictionary = app.run
+	_days(c, "Days spent here are not spent training.")
+	var calm := Kit.column(6)
+	calm.add_child(Kit.text("Nerve " + str(run.nerve), 22, Color("f5e3c5")))
+	calm.add_child(Kit.bar(run.nerve, Kit.RED if run.nerve < 30 else Color("f0c57d") if run.nerve < 60 else Kit.MINT))
+	calm.add_child(Kit.text("You start the next fight with this much. Under 60 your heart races and your grip weakens. At 0 it breaks.", 13, Kit.MUTED))
+	var b := Kit.primary("Settle a day, +%d" % mini(Journey.sway(run, Journey.CALM), 100 - run.nerve) if run.nerve < 100 else "Steady", func():
+		if Journey.calm(run):
+			open(6))
+	b.disabled = c.days < 1 or run.nerve >= 100
+	b.size_flags_horizontal = SIZE_FILL
+	b.custom_minimum_size.x = 210
+	_page.add_child(Kit.panel(Kit.row([calm, b], 14)))
+	_page.add_child(Kit.label("Wounds"))
+	if run.wounds.is_empty():
+		_page.add_child(Kit.text("Nothing that will not be gone by morning.", 16, Kit.MUTED))
+		return
+	var cards := []
+	var order := ["bad", "flesh", "set", "lost"]
+	for w in D.sorted_by(run.wounds, func(x): return order.find(x.kind) * 10 - x.days):
+		var bad: bool = w.kind == "bad"
+		cards.append(_sale(D.cap(w.site), Scars.fate(w), D.cap(Scars.text(w)) + ".", "Mend, %s" % _count(w.cost, "day") if bad else "Cannot be mended" if w.kind in ["set", "lost"] else "Healing", bad and c.days >= w.cost, func():
+			if Journey.mend(run, w):
+				open(6, D.cap(w.site) + " mended.")))
+	var shelf := ScrollContainer.new()
+	shelf.size_flags_vertical = SIZE_EXPAND_FILL
+	shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var grid := Kit.grid(cards, 2, 8)
+	grid.size_flags_horizontal = SIZE_EXPAND_FILL
+	shelf.add_child(grid)
+	_page.add_child(shelf)
 
 
 ## The panel that stays beside every page.
@@ -226,7 +282,7 @@ func _summary(c: Dictionary) -> Control:
 	var v := Kit.column(8)
 	var icon := _picture(c.weapon, 2)
 	var words := Kit.column(6)
-	words.add_child(Kit.text("Champion" if c.wins >= 8 else "Your fighter", 22, Color("f5e3c5")))
+	words.add_child(Kit.text(app.run.cast.you.name if app.in_town() else "Champion" if c.wins >= 8 else "Your fighter", 22, Color("f5e3c5")))
 	words.add_child(Kit.text(c.frame + " build", 14, Kit.MUTED))
 	v.add_child(Kit.row([icon, words], 12))
 	v.add_child(Kit.row([Kit.text(_count(c.wins, "win") + " · " + _count(c.losses, "loss"), 15), Kit.tag(str(c.coins) + " silver", 16, Color("ffd288"))]))
@@ -238,6 +294,9 @@ func _summary(c: Dictionary) -> Control:
 		v.add_child(Kit.meter(D.FIELDS[j], str(c.body[j]), c.body[j], Color("6fb3a4")))
 	v.add_child(Kit.text("Closing the game ends this run.", 12, Color("8f918b")))
 	v.add_child(_tall(Control.new()))
+	if app.in_town():
+		v.add_child(Kit.primary("Back to the road", app.leave_town))
+		return Kit.panel(v)
 	var again := (Kit.small_button("Start over", func():
 		app.confirm("Start over", "Choose a new fighter and begin again at bout 1? This erases your " + _count(c.wins, "win") + ", silver, training and gear.", "Start over", func():
 			app.career.data = null
@@ -268,7 +327,7 @@ func _arena(c: Dictionary) -> void:
 	words.add_child(Kit.text(e.known[1] + " " + e.known[2], 17, Kit.MINT))
 	for id in [e.weapon, "grapple"]:
 		var now: int = e.build.skill[id]
-		var known: Array = Fencing.ladder(id).filter(func(x): return x[0] <= now and x[0] > 0).map(func(x): return x[1])
+		var known: Array = Fencing.ladder(id).filter(func(x): return Fencing.open(e.build.skill, id, x) and x[0] > 0).map(func(x): return x[1])
 		words.add_child(Kit.text(Fencing.title(id) + " " + str(now) + (": " + ", ".join(known) if known else ""), 15, Color("ffda98")))
 	v.add_child(Kit.row([_picture(e.weapon, 5), words], 18))
 	v.add_child(_tall(Control.new()))
@@ -303,7 +362,7 @@ func _shop(c: Dictionary) -> void:
 			var active: bool = c[item[0]] == item[1] and (item[0] != "weapon" or c.make.is_empty())
 			var about: String = item[4]
 			if item[0] == "armor" and item[1] > 0:
-				about = ["Stops cuts to the torso and upper arms. 9 kilograms.", "Also guards the skull, neck, forearms and legs, but not the joints. 22 kilograms."][item[1] - 1]
+				about = ["Guards torso and upper arms. 9 kilograms.", "Adds head, neck, forearms and legs. 22 kilograms."][item[1] - 1]
 			cards.append(_sale(item[3], "", about, "Equipped" if active else "Equip" if c.owned[j] else str(item[2]) + " silver",
 				not active and (c.owned[j] or item[2] <= c.coins), func():
 					if Career.purchase(c, j):
@@ -340,13 +399,13 @@ func _smith(c: Dictionary) -> void:
 
 
 func _school(c: Dictionary) -> void:
-	_days(c, "Each day raises a rating by up to 6, to a maximum of 95.")
+	_days(c, "The higher a rating is, the less a day adds. There is no maximum.")
 	var cards := []
 	for j in D.LESSONS.size():
 		var item: Array = D.LESSONS[j]
 		var value: int = c.body[item[1]]
-		cards.append(_sale(D.FIELDS[item[1]], str(value) + (" to " + str(mini(95, value + 6)) if value < 95 else ""), item[2],
-			"Mastered" if value >= 95 else "Train a day", value < 95 and c.days > 0, func():
+		cards.append(_sale(D.FIELDS[item[1]], str(value) + " to " + str(value + Career.rating_adds(value)), item[2],
+			"Train a day", c.days > 0, func():
 				if Career.practice(c, j):
 					app.career.save()
 					open(2)))

@@ -4,6 +4,25 @@
 
 ## Resume here
 
+### The road · the roguelike
+
+The title offers two modes: **the road** and **the arena**. A run on the road is one life. Four questions (origin, teacher, what went wrong, what you want) with three random answers each make the fighter and a cast of people who can turn up later. Eight stops run left to right with two or three paths at each. Fights, people and towns fill them, and the motive decides who stands at the end. Every life ends in a short written account of what happened.
+
+- `scripts/tales.gd` holds the stories as tables: answers, events, endings. Add an event there and nothing else has to change. The header lists what an option may do.
+- `scripts/journey.gd` holds the rules. A run is one dictionary, and `run.phase` says what the player is looking at. It draws nothing.
+- `scripts/ui/road_screen.gd` shows it and `scripts/ui/road_art.gd` draws the map. Towns borrow the shop, school and smith pages of `camp_screen.gd`.
+- Events that depend on the past (`when`) are preferred, so that a run refers back to itself.
+- Losing once leaves you for dead with one rating 7 lower, half the silver, less nerve and every wound but the worst. Losing twice ends the life. Nothing carries over between lives.
+- There is no twist halfway. Stories stay straightforward.
+- `scripts/scars.gd` decides which wounds last. A serious one goes into the next fight at part strength, has to be mended in a town within five days, or sets badly for good and costs a rating.
+- `scripts/nerve.gd` holds nerve for every fight on squares. Both fighters have it. At 0 a fighter is tested once and cracks or rises. It never picks a move. The road carries it between fights. The arena starts full.
+- Town days are shared between training, mending and settling.
+- Growth: `_lesson` in `scripts/square_duel.gd` counts what each action teaches, and `Career.learn` turns it into skill after the fight, in the arena and on the road. Ratings have no cap, a day adds less the higher they are, and `stat` flattens anything past 95. Sabre and dagger have ten more trained attacks in `scripts/fencing.gd`, one of which needs both. Nobody picks attacks: they open with skill.
+- Strangeness: `scripts/others.gd` has four kinds that are not people (too many elbows, hollow, no eyes, drowned). Each is a generated opponent with a few physical facts changed through hooks in `square_duel.gd`. They feel no fear, never yield, and only the road brings them. Column odds are `WRONG` and the motive scales them with `PULL`. Most opponents stay people, as the creator asked.
+- Harden or open: `run.mark` leads to the phase "mark" after a nerve test, a first inhuman win or an event with "mark". Hardening dulls nerve both ways and at `NUMB` loses the motive. Opening sharpens frights, teaches more and lets you fight in the dark (`bout.dark`). Some options need it.
+- The fourth motive, the truth, ends at a door kept by something that is not a person. Nothing explains what is behind it.
+- All four planned stages of the roguelike are built.
+
 ### Godot port
 
 The Godot port plays version 25 and is checked against the JavaScript with tests/run_all.sh.
@@ -16,7 +35,7 @@ The player’s suggestions come from scripts/offers.gd, not directly from picks(
 - Sound: none for now, at the user's request. A first version with effects from their Lich's Lair project is kept in reference/sounds.zip. Its bone_crunch.mp3 came from an online video clip, so check its rights before any release.
 - Weapon and armor physics (scripts/arms.gd, used by square_duel.gd): fights on squares only. A swing shares its work between arm and weapon by how hard each is to turn, so length, weight and balance set time, effort and force. Five materials (steel, iron, bronze, obsidian, bone) differ in density, hardness, toughness and edge. A blow meets metal, padding, then flesh: edges skid off plate and arrive as a knock, points may find a gap (more often in a hold or from her side), blunt heads pass their shock through and delay her. Plate covers skull, neck, torso, upper arms, forearms, thighs and lower legs, never face, hands, feet or joints. A bare elbow or fist does little to it. Armor, shield and weapon weight count toward body mass: harder to throw, worse falls, slower steps and rising. Long weapons need clear squares either side. Edges dull, weapons chip and break, plates dent, and everything is repaired after the bout. The smith's rack changes after each bout. Measured against an equal opponent with a sabre, 60 to 77 fights each: spear 62% (70% against plate), mace 50% (40%), sabre 36% (51%), hatchet 38%.
 - Weapon skill and fencing (scripts/fencing.gd, squares only): skill 0 to 100 per weapon, bare hands and grappling. At 100 a strike has +20 accuracy, 25% fewer ticks and 25% more force. Ten forms (stop hit, beat, disengage, draw cut, running attack, feint, renewed attack, back edge, bind and strike, hilt first) open by weapon and skill. A form is a variant of a plain attack (m.form), so aiming, wounds and armor work unchanged. Situational forms are only listed when they apply. Leg catches, pins, throws and locks need grappling skill. Opponents have skill 10 to 75 up the ladder and use the same forms. Practice fighters choose one of five levels for everything. Grappling skill also adds the same accuracy, speed and force to holds and throws, and gates count only trained skill.
-- Training costs days, not silver: three after a win, one after a loss, two to begin with. A day adds 6 to a body rating or 10, 6 or 4 to a skill. Skill trees, keystones and handedness are designed in outline only and on hold.
+- Training costs days, not silver: three after a win, one after a loss, two to begin with. A day adds 6 down to 1 to a body rating, or 8, 5 or 3 to a skill. Skill trees, keystones and handedness are designed in outline only and on hold.
 - The Strike and Aim tabs are one: choose a part, optionally an exact spot, then the blow by name.
 - Full control only: after trying bump attacks (one key closes in or attacks, a planner picks the blow), the creator chose to have every move picked by hand, for now. The number pad walks (the creator asked for plain steps to be on movement keys only, so they are in no list or card); walking into her opens the Strike list and costs nothing. The bump screen is kept in reference/bump_controls.zip. scripts/tactics.gd stays, because opponents on squares use it; its bumps(), goal_for() and skip() are only used by the old screen and tests.
 - Opponents are "they", never "she": the creator wants gender open. duel.gd keeps the old wording behind Duel.vintage, which only the parity check sets.
@@ -49,7 +68,7 @@ This is now an arena career game. Start with one of four fixed classes, physique
 
 Defeat eight generated opponents to win the crown. Each preview shows the opponent, weight, gear, purse and a scouting note. Later bouts add training, armor and stronger physical ratings. Champions face repeating title challengers with improved attributes up to a cap. Individual matchups can still be easier or harder for a given build. Full health and equipment reset at each start. There is no persistent wound care or gear damage yet.
 
-Collecting the purse commits a result and clears undo. A win advances one place and pays 22 to 100 silver during the initial climb. A loss pays 6 and retries the same place. A confirmed withdrawal counts as a loss without pay. Shop purchases are permanent and auto-equipped. Equip owned items for free. Eight training options raise physical ratings by 6 up to 95. Each starts at 10 silver and costs another 6 per previous lesson in that discipline.
+Collecting the purse commits a result and clears undo. A win advances one place and pays 22 to 100 silver during the initial climb. A loss pays 6 and retries the same place. A confirmed withdrawal counts as a loss without pay. Shop purchases are permanent and auto-equipped. Equip owned items for free. Eight training options raise physical ratings, by less the higher they are.
 
 The green chance already accounts for fatigue. Keep numerical costs, recovery time and force visible by default. The user removed the separate fatigue deduction line and yellow tips. Combat and wound narration remain detailed. The Go back button can still reroll a turn before collection.
 

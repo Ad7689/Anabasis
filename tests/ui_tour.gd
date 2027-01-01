@@ -125,6 +125,110 @@ func remove_saves() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
+## Whole lives on the road. Fights are decided at once, since bouts are toured elsewhere.
+func road() -> void:
+	var seen := {}
+	for n in 6:
+		if n == 0:
+			await press("The road")
+		main.run = main.Journey.begin(40 + n)
+		main.show_road()
+		await settle()
+		for k in 90:
+			var r: Dictionary = main.run
+			var page: String = r.phase + (str(r.picks.size()) if r.phase == "open" else r.event if r.phase == "event" else "")
+			if not seen.has(page):
+				seen[page] = true
+				if r.phase != "town":
+					await shot("60_road_" + page, true)
+				if r.phase == "road":
+					await press("Your fighter"); await shot("61_road_fighter"); await key(KEY_ESCAPE)
+			if r.phase == "over":
+				break
+			if r.phase == "town":
+				if n == 0:
+					# Hurt and frightened, for the page that deals with it.
+					for site in ["left knee", "right wrist", "left ribs", "jaw", "right thigh"]:
+						r.wounds.append({"site": site, "kind": "flesh" if site == "right thigh" else "bad", "shock": 5.0, "layers": {"bone": "fractured"} if site != "right thigh" else {"skin": "split"}, "damage": {}, "days": 1, "cost": 1})
+					r.nerve = 35
+					for tab in ["Recover", "Body", "Shop", "Smith", "Skills", "Recover"]:
+						await press(tab); await shot("62_town_" + tab, true)
+					await press("Mend, 1 day"); await press("Settle a day")
+					check(r.nerve == 65 and main.Journey.bad(r).size() == 3, "mended and settled")
+				await press("Back to the road")
+			elif main._road._picks.size() > 1:
+				await key(KEY_1 + k % main._road._picks.size())
+			else:
+				await key(KEY_1)
+			if main._screen == main._bout:
+				if k % 2:
+					await from_menu("Withdraw"); await press("Give up")
+				else:
+					if not seen.has("nerve"):
+						seen.nerve = true
+						main.duel.you.nerve = 22.0
+						main.duel.foe.nerve = 30.0
+						main.duel.foe.spirit = "panicked"
+						main._bout.render()
+						await shot("65_nerve", true)
+						await from_menu("Inspect your body"); await shot("66_nerve_inspect"); await press("Close")
+					main.duel.foe.pain = 100
+					main._bout.render()
+					await settle()
+					await press("Continue")
+				check(main.bout == null and main._screen == main._road, "a fight leads back to the story")
+		check(main.run.phase == "over", "life %d reaches its end" % n)
+		if n == 0:
+			for size in [Vector2i(960, 600), Vector2i(2560, 1080)]:
+				main.run = main.Journey.begin(3)
+				main.show_road()
+				root.size = size
+				await shot("63_road_%d" % size.x, true)
+				for i in 4:
+					await key(KEY_1)
+				await shot("64_map_%d" % size.x, true)
+			root.size = Vector2i(1280, 800)
+			await settle()
+			await press("Leave"); await press("Leave")
+			check(main.run == null and main.career.data == null, "leaving ends the life")
+	# Every strange place, and the page that follows one.
+	for id in main.Journey.T.EVENTS.keys().filter(func(e): return main.Journey.T.EVENTS[e].kind == "strange"):
+		var r: Dictionary = main.Journey.begin(77)
+		for x in [0, 0, 0]:
+			main.Journey.answer(r, r.offers[r.picks.size()][x])
+		main.Journey.answer(r, "save" if id == "voice" else "truth")
+		r.cast.spared = {"name": "Nadir", "state": "alive", "weapon": ""}
+		r.open = 1
+		r.at = 3
+		r.map[4][0] = {"kind": "strange", "event": id, "went": false}
+		main.run = r
+		main.show_road()
+		await settle()
+		main.Journey.go(r, 0)
+		main.show_road()
+		await shot("67_strange_" + id, true)
+		if id == "seam":
+			await key(KEY_1)
+			await press("Fight " + r.foe)
+			check(main.duel.dark and main._screen == main._bout, "a fight in the dark")
+			await shot("68_dark", true)
+			main.duel.foe.pain = 100
+			main._bout.render()
+			await settle()
+			await press("Continue")
+			r.mark = true
+			await key(KEY_1)
+			check(r.phase == "mark", "a mark to deal with")
+			r.hard = 1
+			main._road.open()
+			await shot("69_mark", true)
+			await key(KEY_2)
+			check(r.open == 2, "opened")
+			await press("Your fighter"); await shot("69_opened"); await key(KEY_ESCAPE)
+	main.show_title()
+	await settle()
+
+
 ## A career bout on squares, by keys alone.
 func squares() -> void:
 	main.show_camp()
@@ -237,7 +341,9 @@ func tour() -> void:
 	main._setup.lab_path = "user://ui_tour_lab.json"
 	main.prefs_path = "user://ui_tour_style.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.prefs_path))
-	await shot("01_roster", true)
+	await shot("00_title", true)
+	await road()
+	await press("The arena"); await shot("01_roster", true)
 	if folder != "":
 		# A picture that was let go too early draws as a solid white block.
 		var banner: Image = main._content.find_children("*", "TextureRect", true, false)[0].texture.get_image()
@@ -247,7 +353,7 @@ func tour() -> void:
 				white += int(banner.get_pixel(x, y) == Color.WHITE)
 		check(white < 200, "the banner is painted (%d white)" % white)
 	await press("Enter the arena"); await shot("02_arena", true)
-	await press("Shop"); await shot("03_shop")
+	await press("Shop"); await shot("03_shop", true)
 	await press("12 silver")
 	check(main.career.data.weapon == "dagger", "bought a dagger")
 	main._camp.Career.purchase(main.career.data, 3)
@@ -353,10 +459,11 @@ func tour() -> void:
 	main.show_camp()
 	await press("Skills"); await shot("44_skills", true)
 	await press("Train a day"); await shot("44_skills_trained", true)
-	check(main.career.data.skill.hatchet == 40 and main.career.data.days == 1, "a day trains the weapon")
+	check(main.career.data.skill.hatchet == 38 and main.career.data.days == 1, "a day trains the weapon")
 	for id in main._camp.Fencing.SKILLS:
 		main._camp._seen = id
 		main.career.data.skill[id] = 45
+		main.career.data.body[3] = 112
 		main._camp.open(5)
 		await settle()
 		await shot("44_skill_" + (id if id else "hands"), true)

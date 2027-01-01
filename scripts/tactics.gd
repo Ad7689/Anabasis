@@ -58,10 +58,10 @@ const TASTE := {
 }
 ## Kinds of move, and trained forms, that belong to each style.
 const SUITS := {
-	"Press": ["cut", "heavy", "blunt", "smash", "stab", "thrust", "double", "jab", "run", "renew", "beat", "rush"],
-	"Counter": ["parry", "evade", "shield", "guard", "stop", "glide", "disengage", "feint", "draw", "back", "bind", "plant"],
+	"Press": ["cut", "heavy", "blunt", "smash", "stab", "thrust", "double", "jab", "run", "renew", "beat", "pick", "second", "half", "gap", "rush"],
+	"Counter": ["parry", "evade", "shield", "guard", "wrist", "trap", "rising", "stop", "glide", "disengage", "feint", "draw", "back", "bind", "plant"],
 	"Grapple": ["grab", "single", "tackle", "trip", "drag", "duck", "hip", "shoulder", "sacrifice", "pin", "cradle", "strip", "reinforce", "armbar", "shoulderLock", "kneebar", "ankleLock", "rush"],
-	"Dirty": ["bite", "ash", "stool", "kick", "elbow", "shove", "hook"],
+	"Dirty": ["hidden", "wound", "throw", "bite", "ash", "stool", "kick", "elbow", "shove", "hook"],
 }
 ## How hard a coming blow must be, on average, before each style stops to meet it.
 const NERVE := {"Balanced": 1.7, "Press": 2.3, "Counter": 0.6, "Grapple": 2.0, "Dirty": 2.0}

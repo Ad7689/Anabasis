@@ -8,6 +8,8 @@ const Fencing = preload("res://scripts/fencing.gd")
 const Rivals = preload("res://scripts/rivals.gd")
 const DAYS := [1, 3]        ## Training days after a loss and after a win.
 const PRACTICE := 4         ## Lots of skill a new fighter shares out,
+const USE := 1.1            ## Skill for each thing done well in a fight,
+const TAUGHT := 8          ## and the most one fight can teach about one weapon.
 const LOT := 10             ## what one is worth,
 const MOST := 30            ## and the most any skill starts with.
 const POINTS := 4            ## Points a new fighter spends on ratings.
@@ -48,24 +50,51 @@ static func rival(c: Dictionary) -> Dictionary:
 
 
 static func match_for(c: Dictionary) -> Dictionary:
-	return {"enemy": rival(c), "style": "", "weapon": c.weapon, "build": {"body": c.body.duplicate(), "armor": c.armor, "shield": c.shield,
+	return match_for_enemy(c, rival(c))
+
+
+static func match_for_enemy(c: Dictionary, enemy: Dictionary) -> Dictionary:
+	return {"enemy": enemy, "style": "", "weapon": c.weapon, "build": {"body": c.body.duplicate(), "armor": c.armor, "shield": c.shield,
 		"make": c.make.duplicate(), "hand": c.get("hand", 0), "skill": c.skill.duplicate()}}
 
 
 ## One day on a body rating.
 static func practice(c: Dictionary, j: int) -> bool:
 	var k: int = D.LESSONS[j][1]
-	if c.days < 1 or c.body[k] >= 95:
+	if c.days < 1:
 		return false
 	c.days -= 1
-	c.body[k] = mini(95, c.body[k] + 6)
+	c.body[k] += rating_adds(c.body[k])
 	c.levels[j] += 1
 	return true
 
 
+## What a day adds to a rating. There is no top, only slower going.
+static func rating_adds(now: int) -> int:
+	return 6 if now < 60 else 4 if now < 70 else 3 if now < 80 else 2 if now < 90 else 1
+
+
+## What a fight taught, from what was done in it. Returns [[skill, before, after], ...].
+static func learn(c: Dictionary, body) -> Array:
+	var out := []
+	var taught: Dictionary = body.get("taught", {})
+	for id in Fencing.SKILLS:
+		var was: int = c.skill[id]
+		if taught.get(id, 0.0) >= 0.8 and was < 100:
+			c.skill[id] = mini(100, was + clampi(roundi(taught[id] * USE * (1 - was / 140.0)), 1, TAUGHT))
+			out.append([id, was, c.skill[id]])
+	return out
+
+
+## The same in words, with whatever it opened.
+static func teach(c: Dictionary, body) -> Array:
+	var before: Dictionary = c.skill.duplicate()
+	return learn(c, body).map(func(x): return "%s skill %d to %d" % [Fencing.title(x[0]), x[1], x[2]]) + Fencing.fresh(before, c.skill).map(func(x): return "New: " + x)
+
+
 ## What a day adds to a skill. The better you are, the slower it goes.
 static func day_adds(now: int) -> int:
-	return mini(100 - now, 10 if now < 50 else 6 if now < 75 else 4)
+	return mini(100 - now, 8 if now < 50 else 5 if now < 75 else 3)
 
 
 static func drill(c: Dictionary, id: String) -> bool:
@@ -122,8 +151,6 @@ static func settle(c: Dictionary, enemy: Dictionary, won: bool, cause: String, d
 	c.record.push_front({"name": enemy.name, "won": won, "pay": pay, "cause": cause, "duration": duration, "weapon": c.weapon})
 	c["wins" if won else "losses"] += 1
 	c.days += DAYS[int(won)]
-	# A real fight teaches a little too.
-	c.skill[c.weapon] = mini(100, c.skill[c.weapon] + 2)
 	return pay
 
 

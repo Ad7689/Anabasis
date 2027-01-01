@@ -18,11 +18,11 @@ const HOLDS := ["grab", "cradle", "single", "pin", "reinforce", "drag", "duck", 
 ## What each style reaches for, and how strongly. Trained forms have their own names,
 ## and "pommel" is a blow with the other end of a weapon. Styles share as little as they can.
 const WAYS := {
-	"Press": {"heavy": 60, "smash": 60, "double": 60, "run": 60, "renew": 60, "beat": 50, "tackle": 45, "thrust": 35, "stab": 35, "blunt": 35, "cut": 30, "jab": 25},
-	"Counter": {"stop": 65, "glide": 65, "disengage": 60, "feint": 55, "draw": 55, "false": 55, "parry": 50, "evade": 50, "shield": 50, "bind": 50, "wrench": 50, "plant": 50, "point": 45, "guard": 40, "brace": 40},
+	"Press": {"heavy": 60, "smash": 60, "double": 60, "pick": 60, "second": 60, "half": 55, "gap": 60, "run": 60, "renew": 60, "beat": 50, "tackle": 45, "thrust": 35, "stab": 35, "blunt": 35, "cut": 30, "jab": 25},
+	"Counter": {"wrist": 70, "trap": 65, "rising": 65, "stop": 65, "glide": 65, "disengage": 60, "feint": 55, "draw": 55, "false": 55, "parry": 50, "evade": 50, "shield": 50, "bind": 50, "wrench": 50, "plant": 50, "point": 45, "guard": 40, "brace": 40},
 	"Grapple": {"grab": 55, "single": 55, "trip": 50, "drag": 55, "hip": 60, "shoulder": 60, "sacrifice": 60, "pin": 50, "cradle": 50, "strip": 50, "reinforce": 50,
 		"armbar": 65, "shoulderLock": 65, "kneebar": 65, "ankleLock": 65, "tackle": 45, "roll": 50, "bridge": 40},
-	"Dirty": {"bite": 60, "ash": 60, "stool": 60, "kick": 55, "elbow": 55, "shove": 55, "hook": 55, "hilt": 50, "pommel": 50},
+	"Dirty": {"hidden": 60, "wound": 65, "throw": 55, "bite": 60, "ash": 60, "stool": 60, "kick": 55, "elbow": 55, "shove": 55, "hook": 55, "hilt": 50, "pommel": 50},
 }
 ## Exact spots a style picks when it is going for one part.
 const SPOTS := {
@@ -261,7 +261,7 @@ static func _force(m: Dictionary) -> float:
 ## The best move for the best opening there is, with its reason, or [].
 static func _best_opening(g, best: Callable) -> Array:
 	# What only a trained hand can do with this moment.
-	var m = best.call(func(m): return m.get("form", "") in ["stop", "renew", "glide", "disengage"] and m.chance >= 40)
+	var m = best.call(func(m): return m.get("form", "") in ["stop", "renew", "glide", "disengage", "rising", "trap", "wrist", "gap", "wound"] and m.chance >= 40)
 	if m != null:
 		return [m, g.Fencing.FORMS[m.form].name]
 	for o in _openings(g):

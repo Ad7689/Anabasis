@@ -64,6 +64,13 @@ const HELM := [
 	".4431e1e2.",
 	"..3323232.",
 ]
+## Those who are not people: skin, hair, eye and the rows of a head.
+const FACES := {
+	"jointed": {"skin": ["4a3a5c", "8878a0", "b8a8c8", "e0d4ec"], "hair": ["1c1626", "2a2238", "3c3250", "544870"], "eye": "fff2a4", "rows": ["..yzzyx...", ".yzzyyyx..", ".zyyyyrr..", ".yyyhere..", ".xyyrrrrq.", "..xyrrrq.."]},
+	"hollow": {"skin": ["6a4a2c", "b08a48", "d8b868", "f4e0a0"], "hair": ["7a5a2c", "b8923c", "e0c060", "fff0b0"], "eye": "1d1a24", "rows": ["..z.y.z...", ".yzyzyxz..", ".hrrrrrr..", ".rrh1r1rq.", ".qrrrrrrq.", "..q1q1q..."]},
+	"listener": {"skin": ["74586c", "c0a0ac", "ead8dc", "ffffff"], "hair": ["74586c", "c0a0ac", "ead8dc", "ffffff"], "eye": "c0a0ac", "rows": ["..hhrrq...", ".hhrrrrq..", ".qhrrrrr..", ".q1hrrrrq.", ".qqrrrrrq.", "..qrr11q.."]},
+	"drowned": {"skin": ["1e4450", "3c7478", "62a098", "a4dcc4"], "hair": ["12282c", "1c443c", "2c6450", "4c8c64"], "eye": "e8fff4", "rows": ["..yzzyx...", ".yzzyyyx..", ".zyyhrxr..", ".yyxhereq.", ".xyxrrrrq.", ".x.xqrxq.."]},
+}
 const TOPKNOT := [".xyz.", ".wyx."]
 const TAIL := ["xy.", "wyx", "wyx", ".wy", ".wx", "..w"]
 const LONG := ["yy", "yyx", "xyx", "xyx", "wxw", ".w."]
@@ -291,7 +298,10 @@ static func scene(c, g, at: Dictionary) -> void:
 	c.move(PAD, 0)
 	_stains(c, g.you)
 	_stains(c, g.foe)
-	if g.arena:
+	if g.squares and g.dark:
+		# The floor is lost in it. Only those who fight can be made out.
+		c.box(-PAD, 0, WIDE, SPAN + 2, "0c0818c8")
+	elif g.arena:
 		for x in [SIDE + TILE * 1.5, SPAN - SIDE - TILE * 1.5]:
 			_torch(c, int(x), 12)
 	else:
@@ -460,6 +470,9 @@ static func _fighter(c, g, a, at: Vector2, mirrored: bool, cloth: Array) -> void
 		"works": [g.ok(a, near), g.ok(a, far)], "legs": [g.broken(a, "R leg"), g.broken(a, "L leg")],
 		"blood": mini(5, int(a.harm.ribs * 1.5)), "head": a.harm.head >= 1, "blind": a.blind > g.t,
 		"shield": g.off_arm(a) if g.shielded(a) else ""}
+	if a.build != null and a.build.get("who", {}).has("kind"):
+		var face: Dictionary = FACES[a.build.who.kind]
+		shape.merge({"kind": a.build.who.kind, "skin": face.skin, "hair": face.hair, "eye": face.eye, "style": 2 if a.build.who.kind in ["jointed", "drowned"] else 0, "cloth": ["1e1a2c", "38304c", "50466c", "7a6c98"]}, true)
 	if not _frames.has(shape):
 		if _frames.size() > 500:
 			_frames.clear()
@@ -490,14 +503,20 @@ static func _draw_fighter(s: Dictionary) -> ImageTexture:
 		var hand: Vector2 = s.hands[i][0] + Vector2(x, y)
 		var p: String = s.near if i == 0 else s.far
 		var works: bool = s.works[i]
-		_limb(image, Vector2(x + (1 if i == 0 else 8), y + 7), hand, tones["b" if i == 0 else "a"] if works else hurt[0], tones["d" if i == 0 else "c"] if works else hurt[1])
+		var from := Vector2(x + (1 if i == 0 else 8), y + 7)
+		if s.get("kind", "") == "jointed":
+			# Out, down and back again before it gets there.
+			for v in [Vector2(-5 if i == 0 else 4, -5), Vector2(-7 if i == 0 else 8, 3)]:
+				_limb(image, from, Vector2(x + 4, y + 7) + v, tones.q, tones.r)
+				from = Vector2(x + 4, y + 7) + v
+		_limb(image, from, hand, tones["b" if i == 0 else "a"] if works else hurt[0], tones["d" if i == 0 else "c"] if works else hurt[1])
 		_weapon(image, s.weap[p], hand, s.hands[i][1])
 		for v in [[0, 0, "h"], [0, 1, "q"], [-1, 0, "r"]]:
 			_dot(image, hand.x + v[0], hand.y + v[1], tones[v[2]] if works else hurt[1])
 		if p == s.shield:
 			_plot(image, [".454.", "45U33", "4UgU3", "43U32", ".332."], tones, int(hand.x) - 2, int(hand.y) - 2)
 	arm.call(1)
-	if s.style == 0 and s.suit < 2:
+	if s.style == 0 and s.suit < 2 and not s.has("kind"):
 		_plot(image, TAIL, tones, x - 1, y + 3)
 	elif s.style == 2 and s.suit < 2:
 		_plot(image, LONG, tones, x + 1, y + 3)
@@ -509,7 +528,7 @@ static func _draw_fighter(s: Dictionary) -> ImageTexture:
 	_plot(image, body, tones, x, y + 6)
 	for i in s.blood:
 		_dot(image, x + 2 + i * 3 % 6, y + 7 + i * 2 % 4, hurt[i % 2])
-	_plot(image, [HEAD, COIF, HELM][s.suit], tones, x, y)
+	_plot(image, FACES[s.kind].rows if s.has("kind") and s.suit == 0 else [HEAD, COIF, HELM][s.suit], tones, x, y)
 	if s.style == 1 and s.suit == 0:
 		_plot(image, TOPKNOT, tones, x + 1, y - 2)
 	if s.beaten and s.suit < 2:

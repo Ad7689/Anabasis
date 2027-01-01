@@ -35,6 +35,26 @@ const FORMS := {
 		"with": {"sabre": [40, ["cut"]], "dagger": [45, ["stab"]], "spear": [45, ["thrust"]]}},
 	"hilt": {"name": "Hilt first", "text": "Grip the blade and swing the hilt like a mace. Made for armor.", "w": 1.1, "r": 1.1, "power": 0.85, "odds": -6,
 		"with": {"sabre": [50, ["heavy"]]}},
+	"rising": {"name": "Rising cut", "text": "Your blow just missed. Cut back up from where the blade stopped.", "w": 0.6, "r": 1.0, "power": 0.9, "odds": 4,
+		"with": {"sabre": [10, ["cut"]]}},
+	"trap": {"name": "Trap the blade", "text": "After your parry, step on their lowered weapon. They let go of it or stay bent over it.", "w": 0.6, "r": 0.8, "power": 1.0, "odds": 0,
+		"with": {"sabre": [35, ["cut"]]}},
+	"half": {"name": "Half-sword", "text": "Hold your own blade and drive the point in like a short spear. Good at finding gaps in armor.", "w": 1.2, "r": 1.1, "power": 0.95, "odds": 0, "seek": 0.35,
+		"with": {"sabre": [60, ["cut"]]}},
+	"wrist": {"name": "Cut the hand", "text": "Hit the hand that is swinging at you. Any wound there stops their blow.", "w": 0.7, "r": 1.0, "power": 0.7, "odds": 6,
+		"with": {"sabre": [70, ["cut"]], "dagger": [75, ["stab"]]}},
+	"second": {"name": "Second intention", "text": "An attack you expect to fail. If it does, you are ready again almost at once.", "w": 0.9, "r": 1.0, "power": 0.8, "odds": 0,
+		"with": {"sabre": [90, ["cut"]]}},
+	"pick": {"name": "Ice-pick grip", "text": "Turn the dagger over and stab down. Much harder, but you cannot parry for a while after.", "w": 1.2, "r": 1.1, "power": 1.4, "odds": -3,
+		"with": {"dagger": [10, ["stab"]]}},
+	"throw": {"name": "Throw it", "text": "Throw the dagger from up to four squares away. Then it is on the floor beside them.", "w": 0.9, "r": 0.8, "power": 0.85, "odds": -4,
+		"with": {"dagger": [15, ["stab"]]}},
+	"hidden": {"name": "Hidden blade", "text": "Keep the dagger behind your arm until the last moment. It cannot be parried or sidestepped.", "w": 1.25, "r": 1.0, "power": 0.95, "odds": 4,
+		"with": {"dagger": [50, ["stab"]]}},
+	"wound": {"name": "Work the wound", "text": "While you hold them, put the dagger back where they are already hurt.", "w": 0.9, "r": 1.0, "power": 1.4, "odds": 12,
+		"with": {"dagger": [65, ["stab"]]}},
+	"gap": {"name": "Find the gap", "text": "They are off balance or in your grip. Put the point between the plates.", "w": 1.15, "r": 1.0, "power": 0.9, "odds": 0, "seek": 0.6,
+		"with": {"sabre": [30, ["cut"], ["dagger", 30]], "dagger": [30, ["stab"], ["sabre", 30]]}},
 }
 
 
@@ -61,8 +81,25 @@ static func ladder(skill: String) -> Array:
 	var out := []
 	for id in FORMS:
 		if FORMS[id].with.has(skill):
-			out.append([FORMS[id].with[skill][0], FORMS[id].name, FORMS[id].text])
+			var need: Array = FORMS[id].with[skill]
+			var also: Array = need[2] if need.size() > 2 else []
+			out.append([need[0], FORMS[id].name, (("With %s %d. " % [title(also[0]).to_lower(), also[1]]) if also else "") + FORMS[id].text] + ([also] if also else []))
 	return D.sorted_by(out + (POLE if skill == "spear" else []), func(x): return x[0], false)
+
+
+## Whether these skills open a step of the ladder.
+static func open(skills: Dictionary, skill: String, step: Array) -> bool:
+	return skills.get(skill, 0) >= step[0] and (step.size() < 4 or skills.get(step[3][0], 0) >= step[3][1])
+
+
+## Names of what someone can do now that they could not before.
+static func fresh(before: Dictionary, after: Dictionary) -> Array:
+	var out := []
+	for id in SKILLS:
+		for step in ladder(id):
+			if step[0] > 0 and open(after, id, step) and not open(before, id, step) and step[1] not in out:
+				out.append(step[1])
+	return out
 
 
 ## Names of what a skill opens, by the level it takes.
@@ -97,4 +134,13 @@ static func phrase(form: String, plain: String) -> String:
 		"false": return plain.replace("cut at", "flick the back edge at")
 		"glide": return plain + ", holding their weapon aside"
 		"hilt": return plain
+		"rising": return plain.replace("cut at", "cut back up at")
+		"trap": return "step on the lowered weapon"
+		"half": return plain + ", one hand on the blade"
+		"second": return plain + ", with the next blow ready"
+		"pick": return plain.replace("stab", "stab down")
+		"throw": return plain.replace("stab", "throw the dagger at").replace("at at", "at").replace(" with your dagger", "").replace(" with their dagger", "")
+		"hidden": return plain + " from behind the arm"
+		"wound": return plain + ", back into the wound"
+		"gap": return plain + ", between the armor"
 	return plain

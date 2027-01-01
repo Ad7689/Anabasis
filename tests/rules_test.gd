@@ -296,9 +296,9 @@ func career() -> void:
 	check(c.wins == 0 and c.coins == 14, "a loss pays six")
 	check(c.days == 3, "a loss gives one day on top of the first two")
 	var old: int = c.body[3]
-	check(Career.practice(c, 0) and c.body[3] == old + 6 and c.coins == 14 and c.days == 2, "a day trains a rating and costs no silver")
+	check(Career.practice(c, 0) and c.body[3] == old + Career.rating_adds(old) and c.coins == 14 and c.days == 2, "a day trains a rating and costs no silver")
 	var before: int = c.skill.sabre
-	check(Career.drill(c, "sabre") and Career.drill(c, "dagger") and c.skill.sabre == before + 10 and c.skill.dagger == 10, "a day trains a weapon")
+	check(Career.drill(c, "sabre") and Career.drill(c, "dagger") and c.skill.sabre == before + Career.day_adds(before) and c.skill.dagger == Career.day_adds(0), "a day trains a weapon")
 	check(c.days == 0 and not Career.practice(c, 0) and not Career.drill(c, "sabre"), "no days, no training")
 	for n in 9:
 		var bout := Career.match_for(c)
@@ -331,7 +331,7 @@ func career() -> void:
 func _initialize() -> void:
 	# "-- 1/4" runs the second of four parts, so parts can run side by side.
 	var part := OS.get_cmdline_user_args()[0].split("/") if OS.get_cmdline_user_args() else PackedStringArray(["0", "1"])
-	var sections := [_check_rivals, spears, squares, physics, blood_and_standing, drills, grapples_and_injuries, reach, builds_and_defense, undo, career, fencing, growth]
+	var sections := [road, scars_and_nerve, learning, _check_rivals, spears, squares, physics, blood_and_standing, drills, grapples_and_injuries, reach, builds_and_defense, undo, career, fencing, growth, strangeness]
 	for i in sections.size():
 		if i % int(part[1]) == int(part[0]):
 			var began := Time.get_ticks_msec()
@@ -342,6 +342,408 @@ func _initialize() -> void:
 
 
 const SquareDuel = preload("res://scripts/square_duel.gd")
+const Journey = preload("res://scripts/journey.gd")
+const Tales = preload("res://scripts/tales.gd")
+const Scars = preload("res://scripts/scars.gd")
+const Nerve = preload("res://scripts/nerve.gd")
+
+
+## Starts a run with these answers, at the first map.
+func _life(n: int, picks: Array) -> Dictionary:
+	var r := Journey.begin(n)
+	for id in picks:
+		Journey.answer(r, id)
+	return r
+
+
+func scars_and_nerve() -> void:
+	var s := SquareDuel.new()
+	var r := _life(11, ["hills", "mother", "ran", "best"])
+	r.wounds = [{"site": "left knee", "kind": "bad", "shock": 8.0, "layers": {"ligament": "ruptured"}, "damage": {"bone": 6.0}, "days": 0, "cost": 2},
+		{"site": "right eye", "kind": "bad", "shock": 4.0, "layers": {"eye": "damaged"}, "damage": {}, "days": 1, "cost": 2},
+		{"site": "left little finger", "kind": "lost", "shock": 4.0, "layers": {"digit": "severed"}, "damage": {}, "days": 0, "cost": 2},
+		{"site": "right thigh", "kind": "flesh", "shock": 4.0, "layers": {"skin": "split"}, "damage": {}, "days": 0, "cost": 1}]
+	r.nerve = 50
+	Journey.go(r, 0)
+	r.option = {"fight": "foe"}
+	Journey._meet(r, "foe")
+	s.start("", Journey.match_for(r))
+	check(s.you.nerve == 50 + Journey.WALK and s.sight(s.you) == 1 and s.you.tissue["left little finger"].lost, "nerve, a blind eye and a missing finger come into the fight: %s %d" % [s.you.nerve, s.sight(s.you)])
+	check(not s.broken(s.you, "L leg") and s.ability(s.you, "L leg").drive < 100 and s.limp(s.you) != 1 and s.you.pain > 0, "a broken knee is bound: it works, weakly")
+	check(s.stat(s.you, D.GRIP) < r.c.body[D.GRIP] - 50, "shaking hands hold less")
+	check(Scars.after(s.you, s.you.build.wounds).size() == r.wounds.size() and Scars.after(s.you, s.you.build.wounds).all(func(w): return not w.get("fresh", false)), "old wounds do not count as new")
+	s.injury(s.you, "ribs", 2.5, s._strike("smash", "left ribs", "mace"))
+	var days: Array = r.wounds.map(func(w): return w.days)
+	Journey.settle(r, true, "overcome by pain", 0, s.you)
+	check(r.wounds.any(func(w): return w.site == "left ribs" and w.days == 0) and r.wounds.filter(func(w): return w.site == "left knee")[0].days == days[0], "new wounds join the old, which keep their age")
+
+	# Mending, settling and setting badly.
+	r.c.days = 3
+	var knee: Dictionary = r.wounds.filter(func(w): return w.site == "left knee")[0]
+	check(Journey.mend(r, knee) and r.c.days == 1 and knee not in r.wounds and not Journey.mend(r, {"kind": "bad", "cost": 2}), "mending takes days")
+	r.nerve = 40
+	check(Journey.calm(r) and r.nerve == 40 + Journey.CALM and r.c.days == 0 and not Journey.calm(r), "and so does settling")
+	var eye: int = r.c.body[D.COORDINATION]
+	Journey.rest(r, Scars.SETS)
+	var left: Array = r.wounds.filter(func(w): return w.site == "right eye")
+	check(left[0].kind == "set" and r.c.body[D.COORDINATION] == eye - Scars.PRICE and r.life[-1].contains("never healed right") and not r.wounds.any(func(w): return w.kind == "flesh"), "what nobody mends sets badly, and flesh heals alone")
+
+	# A ruined weapon hand.
+	r.wounds = D.ZONES["R hand"].slice(1).map(func(x): return {"site": x, "kind": "lost", "shock": 4.0, "layers": {"digit": "severed"}, "damage": {}, "days": 0, "cost": 2})
+	r.c.hand = 0
+	r.option = {"fight": "foe"}
+	s.start("", Journey.match_for(r))
+	check(s.you.weap["L arm"] == r.c.weapon and s.you.weap["R arm"] == "" and s.held(s.you, "L arm") != null, "without fingers, the weapon goes to the other hand")
+
+	# The test. Each way it can go, and only once.
+	var found := {}
+	seed(4)
+	for n in 60:
+		s.start("", Career.match_for(Career.new_career()).merged({"seed": n * 77 + 5}, true))
+		s.you.nerve = 1.0
+		var before := s.snapshot()
+		s.injury(s.you, "L arm", 1.2, s._strike("cut", "left forearm", "sabre"))
+		Nerve.settle(s, [s.you, s.foe])
+		if s.you.spirit == "":
+			continue
+		found[s.you.spirit] = true
+		var list := s.moves(s.you, s.foe)
+		if s.you.spirit == "reckless":
+			check(not list.any(func(m): return m.k in ["guard", "parry", "shield"]), "the reckless cannot guard")
+		check(not list.is_empty() and s.condition(s.you).contains(s.you.spirit), "a broken nerve is told, and leaves moves: " + s.you.spirit)
+		s.you.nerve = 1.0
+		var was: String = s.you.spirit
+		s.injury(s.you, "R leg", 1.5, s._strike("cut", "right thigh", "sabre"))
+		Nerve.settle(s, [s.you, s.foe])
+		check(s.you.spirit == was and s.you.nerve >= 1, "nobody is tested twice")
+		s.restore(before)
+		check(s.you.spirit == "" and s.you.nerve == 1.0, "going back restores nerve")
+	check(found.size() == Nerve.SPIRITS.size(), "nerve can go six ways: " + str(found.keys()))
+
+
+func learning() -> void:
+	# Ratings have no top, and cost more as they climb.
+	var c := Career.create("Average", "sabre", [0, 0, 0, 0, 0, 0, 0, 0], {"sabre": 30})
+	c.days = 200
+	var steps := []
+	while c.body[D.STRENGTH] < 130:
+		var was: int = c.body[D.STRENGTH]
+		check(Career.practice(c, 0), "no rating is ever finished")
+		steps.append(c.body[D.STRENGTH] - was)
+	check(steps[0] == 6 and steps[-1] == 1 and range(1, steps.size()).all(func(i): return steps[i] <= steps[i - 1]), "each step costs more")
+	var x = _with({"sabre": 30})
+	var reach := []
+	for n in [50, 95, 130, 400]:
+		x.you.build.body[D.CARDIO] = n
+		reach.append(x.stat(x.you, D.CARDIO))
+	check(reach[0] == 0 and reach[1] == 45 and reach[2] > 45 and reach[3] <= 75 and reach[3] > reach[2], "the very best get a little better: " + str(reach))
+
+	# What is used is what grows, and better opponents teach more.
+	var use := func(level: int, rival: int, hit: bool) -> float:
+		var z = _with({"sabre": level})
+		z.foe.build = {"body": D.PHYSIQUE.Average.duplicate(), "skill": {"sabre": rival}}
+		z.foe.weap = {"R arm": "sabre", "L arm": ""}
+		var cut = z._find(z.moves(z.you, z.foe), "cut")
+		if hit:
+			_land(z, cut)
+		else:
+			_whiff(z, cut)
+		return z.you.taught.sabre
+	check(use.call(30, 30, true) > use.call(30, 30, false) and use.call(30, 80, true) > use.call(30, 10, true), "a hit and a better opponent teach more")
+	x.you.taught = {"sabre": 5.0, "grapple": 2.0, "mace": 0.3}
+	var before: Dictionary = c.skill.duplicate()
+	var learned := Career.learn(c, x.you)
+	check(learned.size() == 2 and c.skill.sabre > before.sabre and c.skill.grapple > 0 and c.skill.mace == 0, "a fight teaches what was done in it")
+	x.you.taught = {"sabre": 500.0}
+	before = c.skill.duplicate()
+	Career.learn(c, x.you)
+	check(c.skill.sabre == before.sabre + Career.TAUGHT, "one fight can only teach so much")
+	c.skill.sabre = 99
+	Career.learn(c, x.you)
+	check(c.skill.sabre == 100 and Career.learn(c, x.you).is_empty(), "skill stops at 100")
+	check("Rising cut" in Career.Fencing.fresh({"sabre": 9}, {"sabre": 10}) and "Find the gap" not in Career.Fencing.fresh({"sabre": 20}, {"sabre": 40})
+		and "Find the gap" in Career.Fencing.fresh({"sabre": 40, "dagger": 29}, {"sabre": 40, "dagger": 30}), "new attacks are announced, and some need two skills")
+
+	# Every new attack.
+	var ready := func(weapon: String, skill: Dictionary, gap := 1) -> Object:
+		var z = _with(skill, Vector2(2, 3), Vector2(2 + gap, 3), weapon)
+		z.foe.build = {"body": D.PHYSIQUE.Average.duplicate(), "skill": {}, "armor": 0}
+		z.foe.weap = {"R arm": "sabre", "L arm": ""}
+		z.foe.gear = {"R arm": Arms.make("sabre", {})}
+		return z
+	x = ready.call("sabre", {"sabre": 10})
+	check(_form(x, "rising") == null, "a rising cut needs a miss")
+	_whiff(x, x._find(x.moves(x.you, x.foe), "cut"))
+	check(_form(x, "rising") != null, "a miss opens the rising cut")
+	x = ready.call("sabre", {"sabre": 35})
+	x.you.counter = {"kind": "parry", "number": 999, "limb": "R arm"}
+	x.you.riposte = x.t + 50
+	var m = _form(x, "trap")
+	check(m != null and m.q == "R arm", "a parry opens the trap")
+	_land(x, m)
+	check(x.foe.weap["R arm"] == "" and x.entries_log[-1].text.contains("boot"), "the trapped weapon is let go")
+	x = ready.call("sabre", {"sabre": 70})
+	_swing_at_you(x)
+	m = _form(x, "wrist")
+	check(m != null and m.q == "R hand", "the hand that swings can be cut")
+	_land(x, m)
+	check(x.foe.act == null, "and the blow never comes")
+	x = ready.call("sabre", {"sabre": 90})
+	m = _form(x, "second")
+	_whiff(x, m)
+	check(x.you.next <= x.t + 4, "second intention is ready again at once")
+	x = ready.call("sabre", {"sabre": 60, "dagger": 30})
+	check(_form(x, "half") == null, "half-sword is for armor")
+	x.foe.build.armor = 2
+	x.foe.open = x.t + 50
+	var half = _form(x, "half", "ribs")
+	var gap_ = _form(x, "gap", "ribs")
+	var plain = x.moves(x.you, x.foe).filter(func(y): return y.k == "cut" and y.q == "ribs" and not y.has("form"))[0]
+	check(half.through > plain.through and gap_.through > half.through and x.phrase(x.you, half).contains("sabre"), "the point finds more gaps")
+	x.you.build.skill.dagger = 29
+	check(_form(x, "gap") == null, "finding the gap takes both blades")
+	x = ready.call("dagger", {"dagger": 15}, 3)
+	m = _form(x, "throw")
+	check(m != null, "a dagger flies three squares")
+	_land(x, m)
+	check(x.foe.wounds.size() > 0 and x.you.weap.values() == ["", ""] and "dagger" in x.floor_items and x._gap(x.dropped[-1], x.spot(x.foe)) <= 1, "and lands beside them")
+	x = ready.call("dagger", {"dagger": 10})
+	m = _form(x, "pick")
+	check(m.power > x._find(x.moves(x.you, x.foe), "stab").power, "an ice-pick stab is harder")
+	_land(x, m)
+	_swing_at_you(x)
+	check(x._find(x.moves(x.you, x.foe), "parry") == null, "but cannot parry after")
+	x = ready.call("dagger", {"dagger": 50})
+	x.foe.counter = {"kind": "parry", "number": x.seq, "limb": "R arm"}
+	_land(x, _form(x, "hidden"))
+	check(x.foe.wounds.size() > 0, "a hidden blade gets past a parry")
+	x = ready.call("dagger", {"dagger": 65})
+	x.you.hold = {"p": "L arm", "q": "L arm", "extra": ""}
+	x._sync()
+	check(_form(x, "wound") == null, "no wound to work yet")
+	x.foe.harm.ribs = 3.0
+	check(_form(x, "wound", "ribs") != null, "a grip and a wound open it")
+
+
+func road() -> void:
+	# Hundreds of lives with random choices. None may get stuck or leave a name unfilled.
+	var seen := {}
+	var odd := {}
+	var ring := SquareDuel.new()
+	ring.start("")
+	for n in 500:
+		seed(n)
+		var r := Journey.begin(n)
+		var steps := 0
+		while r.phase != "over" and steps < 150:
+			steps += 1
+			var words := []
+			match r.phase:
+				"open":
+					Journey.answer(r, r.offers[r.picks.size()].pick_random())
+				"road":
+					var on := Journey.ahead(r)
+					if on.size() < 2 and r.at < Journey.STOPS - 2:
+						odd["only one path"] = true
+					for j in on:
+						words.append(Journey.title(r, r.map[r.at + 1][j]))
+					Journey.go(r, on.pick_random())
+					if r.event:
+						seen[r.event] = true
+						words += [Journey.say(r, Tales.EVENTS[r.event].text), Journey.say(r, Tales.EVENTS[r.event].hint)]
+				"event", "close", "mark":
+					var open := Journey.options(r).filter(func(x): return x.open)
+					if open.is_empty():
+						odd["no way on from " + r.event] = true
+						break
+					for x in open:
+						words += [x.label] + x.notes
+					Journey.choose(r, open.pick_random().option)
+				"fight":
+					var bout := Journey.match_for(r)
+					if bout.enemy.weapon != bout.enemy.build.who.get("weapon", bout.enemy.weapon) or bout.enemy.name == r.cast.you.name:
+						odd["a fight with the wrong person"] = true
+					# Every third life gets hurt at random, so wounds and nerve travel too.
+					var body = null
+					if n % 3 == 0:
+						ring.you = ring.new_fighter("You", r.c.weapon)
+						ring.foe = ring.new_fighter("Foe", "")
+						ring.equip(ring.you, 0, bout.build)
+						for i in randi() % 4:
+							ring.injury(ring.you, D.PARTS.pick_random(), randf() * 2.5, ring._strike(["cut", "smash", "stab"].pick_random(), "", "sabre"))
+						ring.you.nerve = randf() * 100
+						ring.you.spirit = ["", "", "frozen", "cold"].pick_random()
+						body = ring.you
+					Journey.settle(r, randf() < 0.75, ["overcome by pain", Journey.Rivals.SPARED, "unconscious from blood loss"].pick_random(), 0, body)
+					if r.nerve < Journey.LEAST or r.nerve > 100 or r.wounds.any(func(w): return w.kind == "bad" and w.days >= Scars.SETS):
+						odd["nerve or wounds out of range"] = true
+				"after":
+					if Journey.again(r):
+						Journey.back_to_them(r)
+					else:
+						Journey.onward(r)
+				"town":
+					Journey.onward(r)
+			words.append(r.after)
+			for w in words + r.news + (r.life if r.phase == "over" else []):
+				if "{" in w:
+					odd[w] = true
+			if r.c != null and (r.c.coins < 0 or r.c.body.slice(3).any(func(v): return v < 15)):
+				odd["a value out of range"] = true
+		if r.phase != "over" or (r.end == "fell") != (r.down == 2):
+			odd["life %d ended wrong" % n] = true
+	check(odd.is_empty(), "500 lives run to their end: " + str(odd.keys().slice(0, 4)))
+	check(seen.size() == Tales.EVENTS.size(), "every event turns up: missing " + str(Tales.EVENTS.keys().filter(func(e): return not seen.has(e))))
+
+	var r := _life(7, ["mine", "deserter", "ran", "save"])
+	check(r.c.frame == "Powerful" and r.c.weapon == "spear" and r.c.skill.spear == 26 and r.c.body[D.CARDIO] == 38, "the answers make the fighter")
+	check(str(_life(7, ["mine", "deserter", "ran", "save"])) == str(r), "the same seed and answers make the same road")
+	check(r.cast.teacher.weapon == "spear" and Journey.met(r, "loved") and not Journey.met(r, "spared"), "the answers fill the cast")
+	Journey.apply(r, {"fact": "sold"})
+	check(not Journey.possible(r, "teacher") and not Journey.possible(r, "hunters") and Journey.possible(r, "betrayed"), "selling your teacher changes who comes")
+	r.at = 3
+	r.row = 0
+	check(Journey._meet(r, "teacher", {"role": "teacher"}).weapon == "spear" and r.foe == r.cast.teacher.name, "your teacher fights the way they taught you")
+
+	# Beaten once, and then for good.
+	r = _life(8, ["house", "thief", "sold", "revenge"])
+	Journey.go(r, 0)
+	r.option = {"fight": "foe"}
+	Journey._meet(r, "foe")
+	var was: Array = r.c.body.duplicate()
+	var coins: int = r.c.coins
+	Journey.settle(r, false, "overcome by pain")
+	var lower := range(3, 11).filter(func(k): return r.c.body[k] == was[k] - Journey.WORN)
+	check(r.phase == "after" and lower.size() == 1 and r.c.coins == ceili(coins / 2.0) and r.late == 2, "left for dead with less")
+	Journey.onward(r)
+	r.phase = "fight"
+	Journey.settle(r, false, "overcome by pain")
+	check(r.phase == "over" and r.end == "fell", "nobody gets up twice")
+
+	# Sparing someone brings them back, and knowing enough opens the other way in.
+	r = _life(9, ["ferry", "smith", "oath", "best"])
+	Journey.go(r, 0)
+	r.option = {"fight": "foe"}
+	var name_: String = Journey._meet(r, "foe").name
+	Journey.settle(r, true, Journey.Rivals.SPARED)
+	check(r.cast.spared.name == name_ and Journey.possible(r, "repaid"), "someone spared can turn up again")
+	r.at = 6
+	Journey.go(r, 0)
+	check(Journey.options(r).map(func(x): return x.open) == [true, false], "the other way in is closed at first")
+	r.clue = 2
+	var quiet := Journey.options(r)
+	r.foes.target.build.armor = 2
+	Journey.choose(r, quiet[1].option)
+	check(Journey.match_for(r).enemy.build.armor == 0 and r.phase == "fight", "knowing enough takes their armor away")
+	Journey.settle(r, true, "overcome by pain")
+	check(r.phase == "close", "beating them leaves one choice")
+	Journey.choose(r, Journey.options(r)[0].option)
+	check(r.phase == "over" and r.end == "done" and r.life.size() >= 6, "and then the life is written")
+	r = _life(9, ["ferry", "smith", "oath", "best"])
+	r.at = 7
+	var early: int = Journey._meet(r, "target").step
+	r.late = Journey.SLOW
+	r.foes = {}
+	check(Journey._meet(r, "target").step == early + 1, "lost days make the last opponent stronger")
+
+
+## What is not a person, fighting blind, and what a fright leaves behind.
+func strangeness() -> void:
+	var meet := func(kind: String, weapon := "sabre") -> Object:
+		var x = _facing_off(Vector2(3, 3), Vector2(4, 3), weapon)
+		x.foe.build = {"body": D.PHYSIQUE.Average.duplicate(), "who": {"habit": "straight", "temper": "grim", "aim": "ribs", "whim": 0.2, "nerve": 0.0}}
+		if kind != "":
+			x.foe.build.who.kind = kind
+		x.Nerve.begin(x.foe, x.foe.build)
+		x._sync()
+		return x
+	# Nothing inside.
+	var person = meet.call("")
+	var x = meet.call("hollow")
+	var blow: Dictionary = x._strike("smash", "left forearm", "mace")
+	for y in [person, x]:
+		y.fixed_rand = 0.5
+		y.injury(y.foe, "L arm", 2.0, blow)
+	check(x.foe.harm["L arm"] > person.foe.harm["L arm"] and x.foe.pain < person.foe.pain, "hollow: breaks more, hurts less")
+	for y in [person, x]:
+		for p in ["L arm", "L leg"]:
+			y.injury(y.foe, p, 20.0, y._strike("cut", "left forearm" if p == "L arm" else "left knee", "sabre"))
+		y.foe.pain = 0
+		y.foe.blood = 100.0
+		y.foe.blackout = ""
+	check(x.out(x.foe) == "in pieces" and person.out(person.foe) == "", "two ruined limbs end it, and only for them")
+	check(x.loss(x.foe) < person.loss(person.foe), "hollow things hardly bleed")
+	# No eyes.
+	x = meet.call("listener")
+	x.facing.foe = Vector2.RIGHT
+	check(x.beside(x.you) and not x.unseen(x.you), "a listener cannot be taken from behind")
+	x.foe.blind = x.t + 90
+	x._endure(x.foe)
+	check(x.foe.blind == 0 and x.sight(x.foe) == 0, "nothing to blind")
+	# Too many elbows.
+	x = meet.call("jointed")
+	person = meet.call("")
+	for y in [person, x]:
+		y.foe.hold = null
+		y.you.hold = {"p": "R arm", "q": "L arm", "extra": ""}
+		y._joint_injury(y.you, y.foe, {"k": "armbar", "p": "R arm", "q": "L arm", "power": 300, "c": 16, "site": "", "landed": "", "w": 20, "spend": 16, "base": 70, "use": 12, "group": "Grapple", "weapon": ""})
+	check(x.ok(x.foe, "L arm") and person.foe.harm["L arm"] > x.foe.harm["L arm"] * 5, "a joint lock does nothing")
+	# Up from the water.
+	x = meet.call("drowned")
+	person = meet.call("")
+	x.foe.fat = 80.0
+	x.foe.air = 20.0
+	x._endure(x.foe)
+	check(x.foe.fat <= 5 and x.foe.air == 100, "the drowned do not tire")
+	var slow := func(y) -> int: return y.moves(y.foe, y.you).filter(func(m): return m.k == "cut" or m.k == "jab" or m.k == "smash")[0].w
+	check(slow.call(x) > slow.call(person), "and they are slow")
+	# No fear, no mercy.
+	check(x.Nerve.about(x, x.foe) == "They feel no fear.", "says so")
+	x.foe.nerve = 5.0
+	x.injury(x.foe, "ribs", 6.0, x._strike("cut", "left ribs", "sabre"))
+	x.Nerve.settle(x, [x.you, x.foe])
+	check(x.foe.spirit == "" and x.foe.nerve == 5, "nothing to break")
+	# In the dark.
+	x = meet.call("listener")
+	var chance := func(y, a) -> int: return y.moves(a, y.other(a)).filter(func(m): return m.q == "ribs" and m.group == "Strike" and not m.has("form"))[0].chance
+	var lit := [chance.call(x, x.you), chance.call(x, x.foe)]
+	x.dark = true
+	x._memo = null
+	check(chance.call(x, x.you) < lit[0] and chance.call(x, x.foe) == lit[1], "the dark is only hard on those who see")
+	x.you.build = {"mind": {"open": 1}, "body": D.PHYSIQUE.Average.duplicate()}
+	x.dark = false
+	var before: int = chance.call(x, x.you)
+	x.dark = true
+	check(chance.call(x, x.you) == before, "someone who has opened hears well enough")
+	# The choice, on the road.
+	var r := _life(12, ["mine", "deserter", "ran", "truth"])
+	check(r.cast.target.has("kind") and r.cast.target.weapon in Journey.Others.KINDS[r.cast.target.kind].with, "the one at the door is not a person")
+	r.at = 7
+	Journey._meet(r, "target", {"role": "target"})
+	check(r.foes.target.build.who.kind == r.cast.target.kind and r.foes.target.build.armor >= 1, "and comes as what they are")
+	r = _life(12, ["mine", "deserter", "ran", "truth"])
+	r.at = 2
+	r.map[3][0] = {"kind": "strange", "event": "seam", "went": false}
+	Journey.go(r, 0)
+	check(Journey.options(r).size() == 2, "the other tunnel stays hidden")
+	var nerve: int = r.nerve
+	Journey.choose(r, Journey.options(r)[0].option)
+	check(r.nerve == nerve - Journey.DREAD and Journey.match_for(r).dark, "facing it costs nerve, and it is dark")
+	Journey.settle(r, true, "overcome by pain")
+	check(r.mark and not r.cast.has("grudge"), "it leaves a mark, and no grudge")
+	Journey.onward(r)
+	check(r.phase == "mark" and Journey.options(r).size() == 2, "harden or open")
+	var other := r.duplicate(true)
+	var body: Array = r.c.body.duplicate()
+	Journey.choose(r, Journey.options(r)[0].option)
+	Journey.choose(other, Journey.options(other)[1].option)
+	check(r.hard == 1 and r.c.body[D.PAIN_TOLERANCE] == body[D.PAIN_TOLERANCE] + 5 and other.open == 1 and other.c.body[D.REFLEXES] == body[D.REFLEXES] + 5, "each changes the body its own way")
+	check(Journey.sway(r, -10) == -8 and Journey.sway(r, 10) == 8 and Journey.sway(other, -10) == -12 and Journey.sway(other, 10) == 10, "and the nerve")
+	Journey.onward(r)
+	check(r.phase == "road", "then the road goes on")
+	r.hard = Journey.NUMB
+	r.phase = "close"
+	check(Journey.options(r)[0].label == Tales.FORGOTTEN[0][0], "hardened too often, the reason is gone")
 
 
 func _facing_off(you_at: Vector2, foe_at: Vector2, weapon := "sabre") -> Object:
@@ -380,6 +782,13 @@ func _form(x, form: String, q := ""):
 func _swing_at_you(x) -> void:
 	x.foe.next = x.t
 	x.commit(x.foe, D.sorted_by(x.moves(x.foe, x.you).filter(func(m): return m.k == "heavy" and not m.has("form")), func(m): return m.w, true)[0])
+
+
+## Swings at nothing.
+func _whiff(x, m) -> void:
+	x.fixed_rand = (x._tries(x.foe, m)[0].find(0) + 0.5) / 100.0
+	x.commit(x.you, m)
+	x.resolve(x.you, x.foe)
 
 
 func _land(x, m) -> void:

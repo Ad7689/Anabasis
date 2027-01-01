@@ -9,6 +9,8 @@ const RulesText = preload("res://scripts/ui/rules_text.gd")
 const CampScreen = preload("res://scripts/ui/camp_screen.gd")
 const SetupScreen = preload("res://scripts/ui/setup_screen.gd")
 const BoutScreen = preload("res://scripts/ui/bout_screen.gd")
+const RoadScreen = preload("res://scripts/ui/road_screen.gd")
+const Journey = preload("res://scripts/journey.gd")
 
 const Tactics = preload("res://scripts/tactics.gd")
 
@@ -18,7 +20,8 @@ const MAX_WIDTH := 1400.0
 
 var duel = SquareDuel.new()
 var career = Career.new()
-var bout = null            ## The career match in progress, or null in the sandbox.
+var bout = null            ## The match in progress, in the arena or on the road. null in the sandbox.
+var run = null             ## The life on the road, or null.
 
 var _scroll := ScrollContainer.new()
 var _frames := []          ## Margin containers that hold the centered column.
@@ -33,7 +36,10 @@ var _modal_width := 560.0
 var _camp
 var _setup
 var _bout
+var _road
 var _screen
+var _kept = null           ## The arena fighter, while a town borrows the shop and the school.
+var _from_title := false   ## Practice was opened from the title and goes back there.
 
 
 func _ready() -> void:
@@ -67,11 +73,12 @@ func _ready() -> void:
 	_camp = CampScreen.new(self)
 	_setup = SetupScreen.new(self)
 	_bout = BoutScreen.new(self)
-	for s in [_camp, _setup, _bout]:
+	_road = RoadScreen.new(self)
+	for s in [_camp, _setup, _bout, _road]:
 		s.visible = false
 		s.size_flags_vertical = SIZE_EXPAND_FILL
 		_content.add_child(s)
-	show_camp()
+	show_title()
 
 
 func _frame(child: Control, gap: int) -> MarginContainer:
@@ -106,7 +113,7 @@ func _fit() -> void:
 func _show(screen) -> void:
 	close_modal()
 	_screen = screen
-	for s in [_camp, _setup, _bout]:
+	for s in [_camp, _setup, _bout, _road]:
 		s.visible = s == screen
 	# Every screen fills the same area. Only practice needs the separate header.
 	_frames[0].visible = screen == _setup
@@ -125,11 +132,68 @@ func set_header(status: String, actions: Array) -> void:
 func show_camp(page := 0, note := "") -> void:
 	if bout != null:
 		return
+	if _screen == _setup and _from_title:
+		show_title()
+		return
+	# The arena and its record are not in a town.
+	if in_town() and page in [0, 3]:
+		page = 5
 	_show(_camp)
 	_camp.open(page, note)
 
 
+## The title. A life on the road ends here.
+func show_title() -> void:
+	if in_town():
+		career.data = _kept
+	run = null
+	show_road()
+
+
+func start_road() -> void:
+	run = Journey.begin()
+	show_road()
+
+
+## Wherever the run is now. Towns borrow the pages of the arena.
+func show_road() -> void:
+	if run != null and run.phase == "town":
+		if not in_town():
+			_kept = career.data
+			career.data = run.c
+		var hurt := Journey.bad(run)
+		show_camp(6 if hurt or run.nerve < 60 else 5, "%s. %d days to train, mend or settle." % [Journey.town(run, run.at), run.c.days])
+		return
+	_show(_road)
+	_road.open()
+
+
+func in_town() -> bool:
+	return run != null and run.c != null and is_same(career.data, run.c)
+
+
+func leave_town() -> void:
+	career.data = _kept
+	Journey.onward(run)
+	show_road()
+
+
+func start_road_bout() -> void:
+	bout = Journey.match_for(run)
+	start_duel("")
+
+
+## Leaves the fight, won, lost or given up, and goes on with the story.
+func end_road_bout() -> void:
+	var lost: String = duel.out(duel.you) if duel.finished() else "gave up"
+	Journey.settle(run, lost == "", lost if lost != "" else duel.out(duel.foe), duel.t, duel.you)
+	bout = null
+	show_road()
+
+
 func show_setup(can_resume := false) -> void:
+	if _screen != _bout:
+		_from_title = _screen == _road
 	_show(_setup)
 	_setup.open(can_resume)
 
@@ -175,9 +239,10 @@ func collect_purse() -> void:
 	var lost: String = duel.out(duel.you)
 	var enemy: Dictionary = bout.enemy
 	var pay: int = Career.settle(career.data, enemy, lost == "", lost if lost != "" else duel.out(duel.foe), duel.t, duel.wits.get("refused", false))
+	var news: Array = Career.teach(career.data, duel.you)
 	bout = null
 	career.save()
-	show_camp(5 if lost == "" else 0, ("Victory over " if lost == "" else "Defeat against ") + enemy.name + " · Earned " + str(pay) + " silver and " + ("three training days" if lost == "" else "one training day") + ". You are fully healed.")
+	show_camp(5 if lost == "" else 0, ("Victory over " if lost == "" else "Defeat against ") + enemy.name + " · Earned " + str(pay) + " silver and " + ("three training days" if lost == "" else "one training day") + ". " + "".join(news.map(func(x): return x + ". ")))
 
 
 func withdraw() -> void:
@@ -209,6 +274,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		close_modal()
 	elif _screen == _setup and event.keycode == KEY_ESCAPE:
 		show_camp()
+	elif _screen == _road and event.keycode >= KEY_1 and event.keycode <= KEY_4 and _road.pick(event.keycode - KEY_1):
+		pass
 	else:
 		return
 	get_viewport().set_input_as_handled()

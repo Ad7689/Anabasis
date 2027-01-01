@@ -9,6 +9,8 @@ extends RefCounted
 
 const D = preload("res://scripts/data.gd")
 const Tactics = preload("res://scripts/tactics.gd")
+const Nerve = preload("res://scripts/nerve.gd")
+const Others = preload("res://scripts/others.gd")
 const SPARED := "spared after yielding"
 const OFTEN := 0.85         ## How often a habit wins over good sense.
 const RALLY := 40           ## Pain and fatigue shaken off by a fighter whose surrender is refused.
@@ -123,6 +125,8 @@ static func _make(random: RandomNumberGenerator, n: int, past: Array) -> Diction
 
 ## What people say about a fighter: [the target, the habit, the temper].
 static func known(who: Dictionary) -> Array:
+	if who.has("kind"):
+		return Others.known(who.kind) + [HABITS[who.habit].text]
 	return [AIMS[who.aim].text, HABITS[who.habit].text, TEMPERS[who.temper].text]
 
 
@@ -171,7 +175,7 @@ static func decide(g, a, b) -> Dictionary:
 		if temper.has("sham") and not mind.get("lied", false) and pain >= temper.sham and armed and not g.locked():
 			return {"k": "yield", "lie": true}
 		var trapped: bool = pain >= temper.get("trapped", 2) and g.apart() == 1 and _behind(g, a)
-		if (pain >= temper.yields + who.nerve and not (temper.get("proud", false) and armed)) or trapped or a.blood <= temper.get("blood", 0):
+		if (pain >= temper.yields + who.nerve - (0.25 if Nerve.cracked(a) else 0.0) and not (temper.get("proud", false) and armed)) or trapped or a.blood <= temper.get("blood", 0):
 			return {"k": "yield", "lie": false}
 	var x = Tactics.reader(g, order, a)
 	if g.rand() < OFTEN:

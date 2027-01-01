@@ -86,6 +86,8 @@ func begin() -> void:
 func leave() -> void:
 	if app.bout == null:
 		app.show_setup(not g.finished())
+	elif not g.finished() and app.bout.has("road"):
+		app.confirm("Give up", "Giving up counts as a defeat. " + ("You have been beaten once already, so this life would end here." if app.run.down else "You will be left for dead, and a second defeat ends this life."), "Give up", app.end_road_bout)
 	elif not g.finished():
 		app.confirm("Withdraw", "Leave this bout? You keep your rank and gear, but earn no silver.", "Leave the ring", app.withdraw)
 
@@ -388,7 +390,7 @@ func _trained() -> void:
 		body.add_child(Kit.text("You" if mine else a.name, 20, Kit.TEAL if mine else Kit.RED))
 		for id in [weapon, "grapple"]:
 			var now: int = g.skill(a, id)
-			var known: Array = g.Fencing.ladder(id).filter(func(x): return x[0] <= now)
+			var known: Array = g.Fencing.ladder(id).filter(func(x): return g.Fencing.open(a.build.skill, id, x))
 			body.add_child(Kit.text(g.Fencing.title(id) + " " + str(now) + ". " + g.Fencing.gain(now) + ".", 15, Kit.MUTED))
 			for x in known:
 				body.add_child(Kit.row([Kit.tag(x[1], 15, Color("ffda98")), Kit.text(x[2], 14)], 10))
@@ -452,7 +454,8 @@ func _icon(a) -> void:
 	rows.name = "Stats" + ("You" if mine else "Foe")
 	for x in [["Pain", a.pain, 65, 35, "At 100% they pass out."],
 			["Bled", lost, 40, 18, "Blood lost. At 65%% they pass out. %s" % ("Losing %d%% every 100 ticks." % rate if rate else "Nothing is bleeding.")],
-			["Tired", a.fat, 70, 35, "Fatigue of the whole body. Dark limbs are tired themselves."]]:
+			["Tired", a.fat, 70, 35, "Fatigue of the whole body. Dark limbs are tired themselves."],
+			["Nerve", a.get("nerve", 100.0), 0, 0, g.Nerve.about(g, a) if a.has("seen") else ""]]:
 		rows.add_child(_stat(x[0], x[1], x[2], x[3], x[4].replace("they pass", "you pass") if mine else x[4], mine))
 	_stage.add_child(rows)
 	rows.anchor_left = figure.anchor_left
@@ -466,6 +469,14 @@ func _icon(a) -> void:
 ## One line beside a body. Higher is always worse. A dark plate keeps it readable over the bricks.
 func _stat(title: String, value: float, bad: int, fair: int, tip: String, mine: bool) -> Label:
 	var x := Kit.tag("%s %d%%" % [title, clampi(D.jround(value), 0, 100)], 18, Kit.RED if value >= bad else Color("f0c57d") if value >= fair else Kit.MINT)
+	if title == "Nerve":
+		# The one that is better high. Once tested, the word says how it went.
+		var spirit: String = (g.you if mine else g.foe).get("spirit", "")
+		if spirit != "":
+			x.text = D.cap(spirit)
+		elif not mine and g.Nerve.fearless(g.foe):
+			x.text = "No fear"
+		x.add_theme_color_override("font_color", Kit.RED if value < 30 or g.Nerve.cracked(g.you if mine else g.foe) else Color("f0c57d") if value < g.Nerve.SHAKY else Kit.MINT)
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = Color("1d1a24")
 	plate.content_margin_left = 6
@@ -612,7 +623,9 @@ func _ending(actions: VBoxContainer) -> void:
 	var cause: String = ("You are " + lost if lost != "" else g.foe.name + " is " + g.out(g.foe)) + ". "
 	var title := "Defeat" if lost != "" else "Victory"
 	var choices := []
-	if app.bout != null:
+	if app.bout != null and app.bout.has("road"):
+		choices.append(Kit.primary("Continue", app.end_road_bout))
+	elif app.bout != null:
 		if lost == "" and app.career.data.wins == 7:
 			title = "Arena champion"
 		cause += "You keep your rank and earn an appearance fee." if lost != "" else "You refused the surrender, and the crowd pays extra for it." if g.wits.get("refused", false) else "The purse is yours."
@@ -892,6 +905,10 @@ func _motion_note(m: Dictionary) -> String:
 	var others: Array = g.elsewhere(m)
 	if others:
 		out.append("If it strays, it may land on: " + ", ".join(others.slice(0, 4).map(func(x): return "%s %d%%" % x)) + ".")
+	if m.get("dark", 0) != 0:
+		out.append("You cannot see here: -%d points of control." % m.dark)
+	if m.get("odd", 0) != 0:
+		out.append("Their arm bends the wrong way: -%d points of chance." % m.odd)
 	if m.get("tilt", 0) != 0:
 		out.append("Weight, footing and the way they are moving: %+d points of chance." % m.tilt)
 	if m.get("rushed", 0) > 0:
@@ -1028,7 +1045,7 @@ func _inspect(a) -> void:
 	body.add_child(Kit.row([left, right], 24))
 	_facts(left, [["Blood remaining", str(int(ceil(a.blood))) + "%"], ["Blood loss per 100 ticks", str(g.loss(a)) + "%"],
 		["Fatigue cost from blood loss", "×%.2f" % g.blood_cost(a)], ["Pain", str(mini(100, a.pain)) + " of 100"], ["Pulse", "%d beats a minute" % roundi(a.get("pulse", 80.0))], ["Breath", "%d%%" % roundi(a.get("air", 100.0))],
-		["Coat padding left", str(D.jround(a.coat * 100)) + "%"]])
+		["Nerve", str(D.jround(a.get("nerve", 100.0))) + "%" + (" · " + D.cap(a.spirit) if a.get("spirit", "") else "")], ["Coat padding left", str(D.jround(a.coat * 100)) + "%"]])
 	if g.squares:
 		_facts(left, [["Stronger hand", "Left" if g.main_arm(a) == "L arm" else "Right"], ["Weight carried", "%.1f kilograms" % g.burden(a)], ["Skill with this weapon", str(g._hand_skill(a))], ["Grappling skill", "%d%%" % D.jround(g.grappling(a) * 100)]])
 		for p in D.ARMS:

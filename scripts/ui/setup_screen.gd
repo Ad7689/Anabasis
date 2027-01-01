@@ -34,7 +34,7 @@ func _init(main) -> void:
 
 func open(can_resume: bool) -> void:
 	_can_resume = can_resume
-	app.set_header("Practice", [["Return to arena", app.show_camp]])
+	app.set_header("Practice", [["Return", app.show_camp]])
 	draw_choices()
 
 

@@ -11,7 +11,10 @@ const Arms = preload("res://scripts/arms.gd")
 const Fencing = preload("res://scripts/fencing.gd")
 const Swings = preload("res://scripts/swings.gd")
 const Rivals = preload("res://scripts/rivals.gd")
+const Others = preload("res://scripts/others.gd")
 const Motion = preload("res://scripts/motion.gd")
+const Nerve = preload("res://scripts/nerve.gd")
+const Scars = preload("res://scripts/scars.gd")
 const Skeleton = preload("res://scripts/skeleton.gd")
 const FALL := 340.0          ## Joules of falling body behind one unit of the older rules' force.
 const JOINT := 30.0          ## Joules of leverage that do the same to a joint.
@@ -51,6 +54,10 @@ const WORK := 6.0            ## Muscle work behind one unit of their effort.
 const WASTE := 0.1           ## The least a body loses on the way to the weapon.
 const COUPLED := 0.13        ## The share of a moving body's energy that gets into a blow.
 const SPEED := 1.5           ## Meters a second at a pace of one.
+const KEEN := 45
+const FREAK := 30.0
+const THROW := 4            ## Squares a dagger flies.
+const PICKED := 60          ## Ticks without a parry after an ice-pick stab.
 const SHOVE := 95.0          ## Momentum of a full shove, in kilogram meters a second.
 const FOLLOWS := 4.0         ## How much more momentum a blow has than the weapon alone.
 const TICKS := 35.0          ## Ticks in a second.
@@ -70,6 +77,7 @@ var _only := []              ## Kinds of move worth listing, when not all are.
 var _sought := []            ## The same while a committed move is looked up again.
 var _memo = null             ## What moves() has worked out so far.
 var film := {}               ## The last exchange, for motion.gd to play again.
+var dark := false            ## Nobody can see here. Set for the whole bout.
 var wits := {}               ## What the opponent's planner remembers.
 var whim := 0.3              ## How often the opponent drops the plan for a move off the cuff.
 var _fresh := false
@@ -78,6 +86,8 @@ var _scrape := ""           ## What a parry did to the weapons.
 var _quiet := false
 var _fooled := ""
 var _form_now := ""
+var _worked := false        ## Whether the action being resolved came off.
+var _flung := false
 var _biting := false
 var _stray := ""            ## Where a blow went instead of its mark.
 var _fallen := 0.0          ## The force of the fall being resolved.
@@ -94,6 +104,7 @@ func _init() -> void:
 
 func start(new_mode := "", bout = null) -> void:
 	_fresh = true
+	dark = bout != null and bout.get("dark", false)
 	facing = {"you": Vector2.RIGHT, "foe": Vector2.LEFT}
 	wits = Tactics.new_mind()
 	super.start(new_mode, bout)
@@ -181,9 +192,11 @@ func beside(a, from = null) -> bool:
 
 ## Beside or behind b, or anywhere on the side where b cannot see.
 func unseen(a, from = null) -> bool:
+	var b = other(a)
+	if Others.of(b).get("eyeless", false):
+		return false
 	if beside(a, from):
 		return true
-	var b = other(a)
 	var way: Vector2 = (spot(a) if from == null else from) - spot(b)
 	var turn: Vector2 = facing[_key(b)]
 	return blind_side(b) != 0 and signf(turn.cross(way)) == blind_side(b) and turn.normalized().dot(way.normalized()) < 0.8
@@ -219,7 +232,7 @@ static func _gap(p: Vector2, q: Vector2) -> int:
 
 ## How far a blow of this kind carries, in squares.
 func _carry(a, m: Dictionary) -> int:
-	return 2 if a.weap.get(m.p, "") == "spear" and m.get("plain", m.k) in ["thrust", "plant"] else 2 if m.get("lunge", false) or m.k == "stool" else 1
+	return THROW if m.get("form", "") == "throw" else 2 if a.weap.get(m.p, "") == "spear" and m.get("plain", m.k) in ["thrust", "plant"] else 2 if m.get("lunge", false) or m.k == "stool" else 1
 
 
 func reaching(a) -> int:
@@ -239,6 +252,13 @@ func moves(a, b, resolving := false) -> Array:
 	_memo = {}
 	var list := _priced(a, b, resolving)
 	_memo = null
+	if a.get("spirit", "") == "reckless" and not resolving:
+		list = list.filter(func(m): return m.k not in ["guard", "parry", "shield"])
+	if a.get("picked", 0) > t and not resolving:
+		list = list.filter(func(m): return m.k != "parry")
+	if a.get("spirit", "") == "frozen":
+		for m in list:
+			m.w += 6 if m.k != "accept" else 0
 	return list
 
 
@@ -276,7 +296,8 @@ func _priced(a, b, resolving: bool) -> Array:
 func _options(a, b, resolving: bool) -> Array:
 	_sync()
 	if d == 0:
-		return _trained(a, super.moves(a, b, resolving), resolving)
+		var held_list := _trained(a, super.moves(a, b, resolving), resolving)
+		return held_list + _close_forms(a, b, held_list, resolving)
 	var gap := apart()
 	# The older rules read "post" for whatever stands behind her.
 	b.post = gap == 1 and solid(spot(b) + _toward(a))
@@ -388,13 +409,16 @@ func _forms(a, b, list: Array, gap: int, turned: bool, resolving: bool) -> Array
 	var armed: bool = ARMS.any(func(p): return b.weap[p] != "" and ok(b, p))
 	var parried := _parried(a, b)
 	var fits := {"stop": coming, "beat": armed and gap == 1, "disengage": b.guard > t, "draw": gap == 1, "run": false, "feint": b.open <= t and not locked(),
-		"renew": a.get("balked", 0) > t, "false": gap == 1, "glide": parried and gap <= 2, "hilt": gap == 1}
+		"renew": a.get("balked", 0) > t, "false": gap == 1, "glide": parried and gap <= 2, "hilt": gap == 1,
+		"rising": a.get("whiffed", 0) > t and gap == 1, "trap": parried and armed and gap == 1, "half": gap == 1 and b.build != null and b.build.get("armor", 0) > 0,
+		"wrist": coming and z.p in ARMS and b.weap[z.p] != "", "second": gap == 1, "pick": gap == 1, "hidden": gap == 1, "wound": false, "throw": false,
+		"gap": gap == 1 and b.open > t and b.build != null and b.build.get("armor", 0) > 0}
 	for m in list:
 		if m.group != "Strike" or m.p not in ARMS or m.has("form"):
 			continue
 		var w: String = a.weap[m.p]
 		for id in Fencing.FORMS:
-			if id != "run" and (fits[id] or resolving):
+			if id not in ["run", "throw", "wound"] and (fits[id] or resolving):
 				_form(a, b, m, id, w, out, resolving)
 	if (gap == 2 or gap == 3) and _path(a) != Vector2.ZERO or (resolving and gap == 1):
 		var near := list
@@ -407,6 +431,34 @@ func _forms(a, b, list: Array, gap: int, turned: bool, resolving: bool) -> Array
 		for m in near:
 			if m.group == "Strike" and m.p in ARMS and not (gap == 2 and a.weap[m.p] == "sabre" and not resolving):
 				_form(a, b, m, "run", a.weap[m.p], out, resolving)
+	if ARMS.any(func(p): return a.weap[p] == "dagger") and (gap >= 2 and gap <= THROW or resolving):
+		var range_ := list
+		if gap > 1:
+			var was := d
+			d = 1
+			_only = ["stab"]
+			range_ = super.moves(a, b, resolving)
+			_only = []
+			d = was
+		for m in range_:
+			if m.k == "stab" and not m.has("form"):
+				_form(a, b, m, "throw", a.weap[m.p], out, resolving)
+	return out
+
+
+## What a trained hand can do from inside a grip.
+func _close_forms(a, b, list: Array, resolving: bool) -> Array:
+	var out := []
+	var mine: bool = a.hold != null or top_fighter != null and is_same(top_fighter, a)
+	if not mine:
+		return out
+	for m in list:
+		if m.k != "stab" or m.p not in ARMS or m.has("form"):
+			continue
+		if b.harm.get(m.q, 0.0) >= 2 or resolving:
+			_form(a, b, m, "wound", a.weap[m.p], out, resolving)
+		if b.build != null and b.build.get("armor", 0) > 0 or resolving:
+			_form(a, b, m, "gap", a.weap[m.p], out, resolving)
 	return out
 
 
@@ -415,9 +467,15 @@ func _form(a, b, m: Dictionary, id: String, w: String, out: Array, resolving: bo
 	var need: Array = form.with.get(w, [])
 	if need.is_empty() or m.k not in need[1] or skill(a, w) * _knows(a, m.p) < need[0]:
 		return
+	if need.size() > 2 and skill(a, need[2][0]) < need[2][1]:
+		return
+	if id == "wrist" and not resolving and m.q != D.hand(b.act.p):
+		return
+	if id == "trap":
+		return _trap(a, b, m, out)
 	if id == "false" and not (m.q.contains("arm") or m.q.contains("hand")):
 		return
-	if m.get("lunge", false) and id in ["draw", "false", "hilt", "beat"]:
+	if m.get("lunge", false) and id in ["draw", "false", "hilt", "beat", "half", "gap", "rising"]:
 		return
 	var x := m.duplicate()
 	x.form = id
@@ -427,16 +485,36 @@ func _form(a, b, m: Dictionary, id: String, w: String, out: Array, resolving: bo
 	# A long point gets there first.
 	x.w = maxi(1, D.jround(m.w * form.w * (0.65 if id == "stop" and w == "spear" else 1.0)))
 	x.r = maxi(1, D.jround(m.r * form.r))
-	if not resolving and id == "stop" and t + x.w >= b.act.at:
+	if not resolving and id in ["stop", "wrist"] and t + x.w >= b.act.at:
 		return
 	x.power = mini(D.jround(m.power * form.power), _limit(m))
-	x.chance = clampi(m.chance + form.odds + (20 if b.guard > t and id in ["beat", "feint"] else 0), 4, 95)
+	x.chance = clampi(m.chance + form.odds + (20 if b.guard > t and id in ["beat", "feint", "hidden"] else 0) - (6 * maxi(0, apart() - 2) if id == "throw" else 0), 4, 95)
 	if id == "hilt":
 		x.k = "smash"
 		x.through = through(a, b, x)
+	if form.has("seek"):
+		x.k = "stab"
+		x.seek = form.seek
+		x.through = through(a, b, x)
 	var worth: float = m.score + (m.w + m.r) * 0.095
 	x.score = worth * float(x.chance) / m.chance * (0.35 + 0.65 * x.power / maxi(1, m.power)) * (x.get("through", 1.0) + 0.5) / (m.get("through", 1.0) + 0.5) - (x.w + x.r) * 0.095
-	x.score += {"stop": 14, "glide": 16, "renew": 10, "disengage": 6, "draw": 3, "beat": 4 if _ready_for(a, b) else 0, "feint": 5 if _ready_for(a, b) else -4}.get(id, 0)
+	x.score += {"stop": 14, "glide": 16, "renew": 10, "disengage": 6, "draw": 3, "beat": 4 if _ready_for(a, b) else 0, "feint": 5 if _ready_for(a, b) else -4,
+		"rising": 12, "wrist": 16, "wound": 12, "gap": 8, "hidden": 3, "pick": 2, "second": 3, "throw": -14}.get(id, 0)
+	out.append(x)
+
+
+## One foot on a weapon that has just been turned aside.
+func _trap(a, b, m: Dictionary, out: Array) -> void:
+	var p := main_arm(b) if b.weap[main_arm(b)] != "" else off_arm(b)
+	if b.weap[p] == "" or not ok(b, p) or out.any(func(x): return x.k == "trap"):
+		return
+	var form: Dictionary = Fencing.FORMS.trap
+	var x := m.duplicate()
+	x.plain = m.k
+	x.merge({"k": "trap", "form": "trap", "group": "Gear", "q": p, "site": "", "id": m.p + "|trap", "w": maxi(4, D.jround(m.w * form.w)), "r": maxi(4, D.jround(m.r * form.r)),
+		"power": 100, "through": 1.0, "cramped": false, "title": form.name}, true)
+	x.chance = clampi(D.jround(58 + (skill(a, a.weap[m.p]) - _hand_skill(b)) * 0.3 + (stat(a, D.COORDINATION) - stat(b, D.REFLEXES)) * 0.2), 10, 92)
+	x.score = x.chance * 0.75
 	out.append(x)
 
 
@@ -780,6 +858,9 @@ func resolve(a, b) -> void:
 	var had_stool := stool
 	_swung = m.p
 	_form_now = m.get("form", "")
+	_worked = false
+	_flung = false
+	var lesson_ := _lesson(a, b, m)
 	_fooled = ""
 	_stray = ""
 	_quiet = false
@@ -809,6 +890,8 @@ func resolve(a, b) -> void:
 	_sought = []
 	_settle(a, m)
 	_tire(a, m)
+	_learn(a, lesson_)
+	_aftermath(a, b, m)
 	if had_stool and not stool:
 		_splinter(b)
 	_late = 0
@@ -830,8 +913,58 @@ func resolve(a, b) -> void:
 			feet[_key(a)] += out
 	_sync()
 	_quiet = false
+	if m.k == "rest" and a.has("nerve"):
+		a.nerve = minf(100, a.nerve + Nerve.RESTED)
+	Nerve.settle(self, [you, foe])
 	if m.get("point", false) and apart() >= 2 and not locked() and not a.down and out(a) == "":
 		_brace_now(a, BEHIND_POINT)
+
+
+## What an action has to teach: [skill, how much if it works], or [].
+func _lesson(a, b, m: Dictionary) -> Array:
+	if a.build == null:
+		return []
+	var id := ""
+	if m.k in D.GRAPPLE_KINDS:
+		id = "grapple"
+	elif m.group == "Strike" or m.k in ["parry", "trap"]:
+		id = a.weap.get(m.p, "") if m.k not in ["elbow", "kick", "double", "bite"] else ""
+		id = "mace" if id == LEG else id
+		if m.k == "stool" or not Fencing.SKILLS.has(id):
+			return []
+	else:
+		return []
+	# Hard things and better opponents teach more.
+	var gulf: int = maxi(_hand_skill(b), skill(b, "grapple")) - skill(a, id)
+	return [id, (2 - m.chance / 100.0) * clampf(1 + gulf / 80.0, 0.5, 1.6)]
+
+
+func _learn(a, lesson_: Array) -> void:
+	if lesson_:
+		if not a.has("taught"):
+			a.taught = {}
+		a.taught[lesson_[0]] = a.taught.get(lesson_[0], 0.0) + lesson_[1] * (1.0 if _worked else 0.4)
+
+
+## What a trained attack leaves its owner with, whether or not it landed.
+func _aftermath(a, b, m: Dictionary) -> void:
+	if m.group == "Strike" and m.p in ARMS and not _worked and a.get("balked", 0) <= t:
+		a.whiffed = t + 60
+	match m.get("form", ""):
+		"second":
+			if not _worked:
+				a.open = _poise[_key(a)]
+				a.next = mini(a.next, t + 4)
+		"pick":
+			a.picked = t + PICKED
+		"throw":
+			if _flung and a.weap.get(m.p, "") != "":
+				super._drop(a, m.p)
+				var by := AROUND.filter(func(v): return vacant(spot(b) + v))
+				dropped[-1] = spot(b) + (by[(seq * 5) % by.size()] if by else Vector2.ZERO)
+				if a.has("seen"):
+					# Letting go on purpose does not shake anyone.
+					a.seen.armed = a.weap.values().any(func(w): return w != "")
 
 
 ## Turns balance lost in this action into ticks: whatever the fighter was doing or
@@ -894,6 +1027,31 @@ func equip(a, i: int, build: Dictionary) -> void:
 	a.weap = {"R arm": "", "L arm": ""}
 	a.weap[main_arm(a)] = weapon
 	a.gear = {main_arm(a): Arms.make(weapon, build.get("make", build))}
+	Nerve.begin(a, build)
+	if build.get("wounds", []):
+		Scars.put(a, a.build.wounds)
+		# A ruined hand leaves the weapon to the other one.
+		if weapon != "" and not ok(a, main_arm(a)):
+			a.gear = {off_arm(a): a.gear[main_arm(a)]} if ok(a, off_arm(a)) else {}
+			a.weap = {"R arm": "", "L arm": ""}
+			if a.gear:
+				a.weap[off_arm(a)] = weapon
+
+
+## Shaking hands hold less.
+## Ratings have no top, but past KEEN above average each further point helps less.
+func stat(a, i: int) -> int:
+	var n := super.stat(a, i)
+	if n > KEEN and i >= D.STRENGTH:
+		n = KEEN + roundi(FREAK * (1 - exp(-(n - KEEN) / FREAK)))
+	return n - (roundi(Nerve.GRIP * Nerve.shake(a)) if i == D.GRIP else 0)
+
+
+func condition(a, skip_grip := false) -> String:
+	var words := super.condition(a, skip_grip)
+	if a.get("spirit", "") == "":
+		return words
+	return (words + (" You are " if is_same(a, you) else " " + foe_name() + " is ") + a.spirit + ".").strip_edges()
 
 
 func main_arm(a) -> String:
@@ -959,7 +1117,7 @@ func body(a, p := "") -> Dictionary:
 
 func _body(a, p: String) -> Dictionary:
 	var strong: float = 1 + stat(a, D.STRENGTH) * 0.008
-	var fresh: float = (1 - 0.25 * clampf((a.fat - 12) / 88, 0, 1)) * (0.55 + 0.45 * a.get("air", 100.0) / 100)
+	var fresh: float = (1.15 if a.get("spirit", "") == "furious" else 1.0) * (1 - 0.25 * clampf((a.fat - 12) / 88, 0, 1)) * (0.55 + 0.45 * a.get("air", 100.0) / 100)
 	var s := []
 	for q in ["ribs", "R arm", "L arm", "R leg", "L leg"]:
 		var n: float = strong * fresh * (1 - 0.5 * clampf((a.load.get(q, 0.0) - 15) / 85, 0, 1))
@@ -1054,7 +1212,7 @@ func through(a, b, m: Dictionary) -> float:
 		if m.get("weapon", "") == "" or m.k == "jab":
 			x.blunt *= Arms.BODIES[level]
 			x.cut *= Arms.BODIES[level] if level else 1.0
-		sum += minf(1, maxf(x.cut, x.blunt) / force)
+		sum += lerpf(minf(1, maxf(x.cut, x.blunt) / force), 1, m.get("seek", 0.0) if level else 0.0)
 	return sum / sites.size()
 
 
@@ -1074,7 +1232,7 @@ func contact(a, m: Dictionary, n: float) -> Dictionary:
 	var site: String = m.landed if m.landed != "" else m.site
 	var level := metal_over(a, m.q, site)
 	var note := ""
-	if level and k in Arms.POINTS and rand() < (0.1 if level == 2 else 0.15) + (0.35 if locked() else 0.2 if by.flank >= FAR else 0.0):
+	if level and k in Arms.POINTS and rand() < (0.1 if level == 2 else 0.15) + (0.35 if locked() else 0.2 if by.flank >= FAR else 0.0) + m.get("seek", 0.0):
 		note = "The point finds a gap in the " + ("plate" if level == 2 else "mail") + ". "
 		level = 0
 	if level and g == null:
@@ -1198,12 +1356,15 @@ func injury(a, q: String, n: float, m: Dictionary) -> String:
 	if m.k == "fall" and _fallen > 0:
 		n = _fallen
 	var before: float = a.pain
+	var kind := Others.of(a)
+	if kind.has("brittle") and m.k in ["smash", "blunt", "kick", "jab", "double", "elbow", "heavy", "stool", "fall"]:
+		n *= kind.brittle
 	var text := super.injury(a, q, n * (TEETH if m.k == "bite" and not q.contains("hand") else VIOLENCE), m)
 	if q == "head" and m.k in D.IMPACTS and m.k in ["cut", "heavy", "stab", "thrust"] and a.wounds and a.wounds[-1].site == "skull" and a.get("brow", 0) == 0:
 		a.brow = 1 if seq % 2 else -1
 		text += " Blood runs into " + owner(a) + (" right" if a.brow > 0 else " left") + " eye."
 	# Pain lags behind the damage, so more fights end with a body giving way.
-	a.pain = D.jround(before + (a.pain - before) * PAIN)
+	a.pain = D.jround(before + (a.pain - before) * PAIN * (0.4 if a.get("spirit", "") == "cold" else 1.0) * kind.get("pain", 1.0))
 	return text
 
 
@@ -1212,9 +1373,9 @@ func injury(a, q: String, n: float, m: Dictionary) -> String:
 ## racing pulse, and muscles short of it are weaker.
 func _breathe(a, dt: int) -> void:
 	var busy: bool = a.act != null and a.act.k not in ["rest", "guard", "plant"]
-	var goal: float = 72 + a.fat * 0.75 + minf(100, a.pain) * 0.25 + (100 - a.blood) * 1.1 + (18 if busy else 0)
+	var goal: float = 72 + a.fat * 0.75 + minf(100, a.pain) * 0.25 + (100 - a.blood) * 1.1 + (18 if busy else 0) + Nerve.PULSE * Nerve.shake(a) + (30 if a.get("spirit", "") == "panicked" else 0)
 	a.pulse = lerpf(a.get("pulse", 80.0), minf(195, goal), 1 - exp(-dt / 60.0))
-	var spent: float = lungs(a) * 0.045 + maxf(0, a.pulse - 150) * 0.0008 + (0.03 if a.tissue.neck.shock >= 3 else 0.0)
+	var spent: float = lungs(a) * 0.045 + maxf(0, a.pulse - 150) * 0.0008 + (0.03 if a.tissue.neck.shock >= 3 else 0.0) + (0.04 if a.get("spirit", "") == "panicked" else 0.0)
 	a.air = clampf(a.get("air", 100.0) + dt * (0.05 - spent), 15, 100)
 
 
@@ -1225,7 +1386,7 @@ func flow_of_blood(a) -> float:
 
 func loss(a) -> int:
 	var sum := super.loss(a)
-	return maxi(1, D.jround(sum * flow_of_blood(a))) if sum > 0 else 0
+	return maxi(1, D.jround(sum * flow_of_blood(a) * Others.of(a).get("bleed", 1.0))) if sum > 0 else 0
 
 
 ## Holding on tires an arm at the same reduced rate.
@@ -1234,6 +1395,7 @@ func _tick_fighter(a, dt: int) -> void:
 	var held_on = a.hold
 	super._tick_fighter(a, dt)
 	_breathe(a, dt)
+	_endure(a)
 	if a.act == null or a.act.group != "Strike" and a.act.group != "Grapple":
 		a.load.ribs = maxf(0, a.load.get("ribs", 0.0) - dt * 0.12)
 	for p in LIMBS:
@@ -1244,7 +1406,36 @@ func _tick_fighter(a, dt: int) -> void:
 			a.load[p] = lerpf(before[p], a.load[p], EFFORT)
 
 
+## What time does not do to those who are not people.
+func _endure(a) -> void:
+	var kind := Others.of(a)
+	if kind.get("tireless", false):
+		a.fat = minf(a.fat, 5)
+		a.air = 100.0
+		a.pulse = 70.0
+		for p in a.load:
+			a.load[p] = minf(a.load[p], 10)
+	if kind.get("eyeless", false):
+		a.blind = 0
+
+
+func sight(a) -> int:
+	return 0 if Others.of(a).get("eyeless", false) else super.sight(a)
+
+
+func out(a) -> String:
+	var falls: int = Others.of(a).get("falls", 0)
+	if falls and a.blackout == "" and (D.ARMS + D.LEGS).filter(func(p): return broken(a, p)).size() >= falls:
+		return "in pieces"
+	return super.out(a)
+
+
 func _countered(a, b, m: Dictionary) -> bool:
+	_flung = m.get("form", "") == "throw"
+	if m.get("form", "") == "hidden" and b.counter != null and b.counter.number == m.n:
+		b.counter = null
+		_fooled = "The blade was not where it seemed. "
+		return false
 	if m.get("form", "") in ["feint", "beat"] and b.counter != null and b.counter.number == m.n and b.counter.kind == "parry":
 		b.counter = null
 		_fooled = "The parry meets nothing. "
@@ -1311,6 +1502,14 @@ func _hit(a, b, m: Dictionary) -> String:
 				b.wounds[-1].bleed *= 2
 		"beat":
 			b.open = maxi(b.open, t + 34)
+		"wound":
+			if b.wounds.size() > wounds:
+				b.wounds[-1].bleed += 2
+		"wrist":
+			if hurt > 0 and b.act != null and b.act.group == "Strike":
+				b.act = null
+				b.next = t + 20
+				text += " " + ("Your" if is_same(b, you) else foe_name() + "’s") + " blow never comes."
 		"stop":
 			if b.act != null and b.act.group == "Strike":
 				if hurt >= STOPPING:
@@ -1341,6 +1540,7 @@ func _log(who: String, move: String, text: String) -> void:
 
 
 func _landed(a, b, m: Dictionary) -> String:
+	_worked = true
 	_met = _met or m.k == "plant"
 	if m.has("to"):
 		feet[_key(a)] += m.to
@@ -1348,6 +1548,11 @@ func _landed(a, b, m: Dictionary) -> String:
 		_quiet = true
 		return ""
 	match m.k:
+		"trap":
+			if rand() * 100 < let_go(b) + 20:
+				return "The boot comes down." + _drop(b, m.q)
+			b.open = t + D.jround(40 / REEL)
+			return ("You are" if is_same(b, you) else foe_name() + " is") + " bent over a weapon that will not come up."
 		"feint":
 			b.open = t + D.jround(m.costs / REEL)
 			b.guard = 0
@@ -1419,6 +1624,10 @@ func leverage(b, m: Dictionary) -> float:
 func _joint_injury(a, b, m: Dictionary) -> String:
 	var x := m.duplicate()
 	x.power = 100 * leverage(b, m) / JOINT / 3
+	if Others.of(b).get("jointed", false):
+		x.power = 1
+		super._joint_injury(a, b, x)
+		return "The joint keeps turning, all the way around, and nothing gives."
 	return super._joint_injury(a, b, x)
 
 
@@ -1672,7 +1881,7 @@ func steady(a) -> float:
 	n *= 0.72 if limp(a) != 0 else 1.0
 	n *= 0.75 if slick(spot(a)) else 1.0
 	n *= 1 - 0.25 * (_worn(a, "ribs") + _worn(a, "legs")) / 2
-	return maxf(0.35, n * (1.3 if a.brace > t else 1.0))
+	return maxf(0.35, n * (1.3 if a.brace > t else 1.0) * (1.6 if a.get("spirit", "") == "stubborn" else 1.0))
 
 
 ## The side of the worse leg: 1 right, -1 left, 0 when both still carry weight.
@@ -1684,6 +1893,8 @@ func limp(a) -> int:
 
 ## The side where a sees nothing: a lost eye, or blood running into one.
 func blind_side(a) -> int:
+	if Others.of(a).get("eyeless", false):
+		return 0
 	var right := damaged(a, "right eye")
 	var left := damaged(a, "left eye")
 	return 1 if right and not left else -1 if left and not right else a.get("brow", 0)
@@ -2070,8 +2281,17 @@ static func _flipped(x: Dictionary) -> Dictionary:
 func _feel(c: Dictionary, m: Dictionary) -> void:
 	var a = c.a
 	var b = c.b
+	var own := Others.of(a)
+	if own.has("slow"):
+		m.w = D.jround(m.w * own.slow)
+		m.r = D.jround(m.r * own.slow)
 	var lands: int = t if c.resolving else t + m.w
 	var change := 0
+	if dark and m.chance < 100 and m.group in ["Strike", "Grapple"] and not locked() and not Others.hears(a):
+		m.dark = Others.DARK
+		change -= m.dark
+	if m.k in LOCKS and Others.of(b).get("jointed", false):
+		m.score *= 0.1
 	if m.group == "Strike" and m.k in Arms.SWINGS and m.p in ARMS:
 		m.flow = flow(a, m.p, m.q)
 		var w: int = maxi(1, D.jround(m.w * m.flow))
@@ -2114,6 +2334,9 @@ func _feel(c: Dictionary, m: Dictionary) -> void:
 	if m.k in ["parry", "evade"]:
 		m.rushed = D.jround(10 * pace(a, lands).length())
 		change -= m.rushed
+		if m.k == "parry" and Others.of(b).get("jointed", false):
+			m.odd = Others.ODD
+			change -= m.odd
 		if m.k == "parry" and b.act != null:
 			m.outweighed = outweighed(a, m.p, b.act)
 			change -= m.outweighed
@@ -2144,10 +2367,13 @@ func phrase(a, m: Dictionary) -> String:
 		if m.form == "feint":
 			var whose := foe_name() + "’s" if is_same(a, you) else "your"
 			return "feint at " + whose + " " + D.region_name(m.q)
+		if m.form == "trap":
+			return "step on " + (foe_name() + "’s" if is_same(a, you) else "your") + " lowered weapon"
 		if m.form == "hilt":
 			var them_ := foe_name() + "’s" if is_same(a, you) else "your"
 			return "swing " + ("your" if is_same(a, you) else "their") + " sabre hilt first at " + them_ + " " + (m.site if m.site != "" else D.region_name(m.q))
-		return Fencing.phrase(m.form, phrase(a, plain))
+		var words := Fencing.phrase(m.form, phrase(a, plain))
+		return words.replace(" dagger", " sabre") if m.form in ["half", "gap"] and a.weap.get(m.p, "") == "sabre" else words
 	var mine := is_same(a, you)
 	var them := foe_name() if mine else "you"
 	if m.has("to"):

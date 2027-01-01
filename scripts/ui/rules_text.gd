@@ -1,7 +1,18 @@
 extends RefCounted
 
 const TEXT := """[b]You wear teal. Your opponent wears red.[/b]
-In the arena, collect your purse after each bout. Closing the game ends the run, and the next launch starts a new one. Shop for gear or train between fights. Win eight bouts to become champion. Practice fights are separate. You start at the bottom. In practice, select New duel to change fighters. For a consistent opening, turn off the option to vary Orra’s opening. Select Inspect under either fighter for injuries and fatigue. Time only passes when you choose a move. Go back undoes your last move and everything that followed it, even after victory or defeat. Trying the same move again uses a fresh roll. Repeat to undo earlier moves. Starting another duel clears this history.
+[b]The road.[/b] Answer four questions to make a fighter, then walk from left to right and choose where to stop. Towns give four days to train, mend or settle, and every fight won adds one. Light wounds are gone by the next stop. Serious ones come with you into the next fight, and set badly if nobody mends them within five days, which costs a rating for good. Learn two things about the person at the end and you can reach them another way. For every four days you lose on the way, they get stronger. The first time you are beaten you are left for dead and wake up weaker. The second time ends the life.
+
+[b]The arena.[/b] Collect your purse after each bout. Closing the game ends the run, and the next launch starts a new one. Shop for gear or train between fights. Win eight bouts to become champion. Practice fights are separate. You start at the bottom. In practice, select New duel to change fighters. For a consistent opening, turn off the option to vary Orra’s opening. Select Inspect under either fighter for injuries and fatigue. Time only passes when you choose a move. Go back undoes your last move and everything that followed it, even after victory or defeat. Trying the same move again uses a fresh roll. Repeat to undo earlier moves. Starting another duel clears this history.
+
+[b]Nerve[/b]
+Serious wounds, lost blood, losing your weapon and being pinned wear nerve away. Hurting your opponent and resting bring some back. Under 60 your heart races and your grip weakens. At 0 you are tested, once a fight. Most people crack: panicked, reckless or frozen. Some rise to it: cold, furious or stubborn. Pain tolerance decides how likely that is. Your opponent has nerve too, and one who cracks gives up sooner. On the road you start each fight with the nerve you have left. In the arena it is full.
+
+[b]What is not people[/b]
+The further along the road, the likelier it is that something is wrong with a place, most of all for someone who wants the truth. What waits there is not a person. It feels no fear, never yields and costs you nerve to face. Each kind breaks the usual rules in its own way, and the stop tells you how. Some fights are in the dark, which makes blows harder to place for anyone who needs to see.
+
+[b]Harden or open[/b]
+When your nerve has been put to the test, when you first beat something that is not a person, or when a place leaves a mark, you choose what it makes of you. Hardening raises pain tolerance and makes frights cost less, but nerve comes back slower. Harden three times and you forget what you wanted. Opening raises reflexes, lets you fight in the dark and teaches you more from each fight, but frights cost more.
 
 [b]Moving[/b]
 The number pad walks one square in any of eight directions, and 5 rests. Steps are not in the lists of moves. Walking into your opponent takes no time and opens your blows. The arrow keys move between the choices and Enter plays the lit one. The number keys above the letters play one directly. G goes through the lists of moves, and Space rests.
@@ -46,7 +57,9 @@ There are four locks. They take 45 grappling skill. Catch a leg from a clinch to
 [b]Weapon skill and trained attacks[/b]
 Skill with a weapon adds up to 20 points of accuracy, 25 percent speed and 25 percent force. It also opens new ways to attack, listed on the Skills page. Most can be aimed like a plain blow. Some appear only at the right moment: a stop hit while a blow is coming, a renewed attack after yours was stopped, a disengage against a raised guard, and a bind and strike after your own parry. A beat gets through a parry. A feint does no harm. If it works, they flinch, lose their guard and lose 42 to 52 ticks, which is time for a slow, heavy blow. It works more often against someone less skilled, and less often each time. A stop hit that does not hurt enough leaves you to take the blow. Leg catches, pins, throws and joint locks take grappling skill.
 
-Training takes days, not silver. A win gives three days and a loss one. Using a weapon in a bout adds 2 skill.
+Training takes days, not silver. A win gives three days and a loss one. The higher a rating or skill is, the less a day adds. Ratings have no maximum, but past 95 each point helps a little less.
+
+Skills also grow from what you do in a fight, by up to 8 for each weapon and for grappling. Blows that land teach more than misses, and so do long shots and better opponents. New attacks open by themselves. A few need skill with two weapons.
 
 [b]Off balance[/b]
 Losing balance costs time. Shoves, kicks, mace blows, concussions, feints, beats, a parried attack and a badly missed heavy swing all do it. Whatever the fighter was doing, or was about to do, comes that many ticks later, and the log says how many. Someone already off balance only loses the difference, and someone who has just recovered loses half. Accuracy does not change.
